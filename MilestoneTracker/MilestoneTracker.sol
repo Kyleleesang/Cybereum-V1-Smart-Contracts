@@ -44,6 +44,8 @@ contract MilestoneTracker {
       uint256 paymentPercentage;
       Token token;
       MilestoneType milestoneType;
+      address[] predecessorAddresses; // The addresses of the milestone's immediate predecessor milestones
+      bytes32[] predecessorHashes; // The hashes of the milestone's immediate predecessor milestones
   }
 
   enum MilestoneType {
