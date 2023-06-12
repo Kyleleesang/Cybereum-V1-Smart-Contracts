@@ -4,71 +4,99 @@ import "https://github.com/Entra-DID/Entra-DID-Registry/EntraDIDRegistry.sol";
 import "https://github.com/OpenMined/Parity-Bridge/ParityBridge.sol";
 
 contract PPC2000 {
-    // Declare a variable to represent the Entra DID Registry contract
     EntraDIDRegistry public registry;
-    // Declare a variable to represent the Parity Bridge contract
     ParityBridge public bridge;
 
-    // Declare variables to represent the state of the contract
+    // Declare payment variables
+    uint public paymentAmount;
+    uint public paymentReleased;
+
+    // Declare timeline variables
+    uint public phase;
+    uint public totalPhases;
+
     address public owner;
     address public architect;
     address public contractor1;
     address public contractor2;
-    bool public foundation_completed;
-    bool public superstructure_completed;
-    bool public project_completed;
-    uint public deadline;
 
-    // Declare variables to represent the signing status of the contract for each party
-    bool public ownerSigned;
-    bool public architectSigned;
-    bool public contractor1Signed;
-    bool public contractor2Signed;
+    // Create an enum for project states
+    enum State { NotStarted, InProgress, Completed }
+    State public state;
 
-    constructor(EntraDIDRegistry _registry, ParityBridge _bridge, address _owner, address _architect, address _contractor1, address _contractor2) public {
-        // Initialize the contract with the addresses of the Entra DID Registry and Parity Bridge contracts, and the addresses of the owner, architect, Contractor1, and Contractor2
+    // Define a struct for project phases
+    struct Phase {
+        State state;
+        uint deadline;
+        uint amountDue;
+    }
+
+    Phase[] public phases;
+
+    mapping(address => bool) public signatures;
+
+    constructor(EntraDIDRegistry _registry, ParityBridge _bridge, address _owner, address _architect, address _contractor1, address _contractor2, uint _totalPhases) public {
         registry = _registry;
         bridge = _bridge;
         owner = _owner;
         architect = _architect;
         contractor1 = _contractor1;
         contractor2 = _contractor2;
-        // Verify that the caller has the necessary Entra VCs to sign the contract
-        require(registry.verifyCredential(msg.sender, "Owner"), "Only the Owner can sign this contract.");
-        require(registry.verifyCredential(architect, "Architect"), "The Architect must have a valid Entra VC.");
-        require(registry.verifyCredential(contractor1, "Contractor1"), "Contractor1 must have a valid Entra VC.");
-        require(registry.verifyCredential(contractor2, "Contractor2"), "Contractor2 must have a valid Entra VC.");
-        // Set the signing status of the contract for each party
-        ownerSigned = true;
-        architectSigned = true;
-        contractor1Signed = true;
-        contractor2Signed = true;
-    }
+        totalPhases = _totalPhases;
 
-    // Function to verify the signing status of the contract for a specific party
-    function verifySigningStatus(address _party) public view returns (bool) {
-        if (_party == owner) {
-            return ownerSigned;
-        } else if (_party == architect) {
-            return architectSigned;
-        } else if (_party == contractor1) {
-            return contractor1Signed;
-        } else if (_party == contractor2) {
-            return contractor2Signed;
-        } else {
-            return false;
+        // Initialize project phases
+        for(uint i = 0; i < _totalPhases; i++) {
+            phases.push(Phase(State.NotStarted, 0, 0));
         }
     }
 
-    // Function to check if all parties have signed the contract
-    function contractSignedByAll() public view returns (bool) {
-        return ownerSigned && architectSigned && contractor1Signed && contractor2Signed;
+    function signContract() public {
+        require(registry.verifyCredential(msg.sender, "Owner") || registry.verifyCredential(msg.sender, "Architect") || registry.verifyCredential(msg.sender, "Contractor1") || registry.verifyCredential(msg.sender, "Contractor2"), "The entity must have a valid Entra VC.");
+        signatures[msg.sender] = true;
     }
 
-    // Function to update the deadline for the project
-    function updateDeadline(uint _deadline) public {
-        // Verify that the caller has the necessary Entra VCs to update the deadline
-        require(registry.verifyCredential(msg.sender, "Owner"), "Only the Owner can update the deadline.");
-        deadline = _deadline;
+    function contractSignedByAll() public view returns (bool) {
+        return signatures[owner] && signatures[architect] && signatures[contractor1] && signatures[contractor2];
+    }
+
+    function updateDeadline(uint _phaseIndex, uint _deadline) public {
+        require(msg.sender == owner, "Only the Owner can update the deadline.");
+        phases[_phaseIndex].deadline = _deadline;
+    }
+
+    function startPhase(uint _phaseIndex) public {
+        require(msg.sender == architect, "Only the Architect can start a phase.");
+        phases[_phaseIndex].state = State.InProgress;
+    }
+
+    function completePhase(uint _phaseIndex) public {
+        require(msg.sender == architect, "Only the Architect can complete a phase.");
+        phases[_phaseIndex].state = State.Completed;
+    }
+
+    function releasePayment(uint _phaseIndex, uint _amount) public {
+        require(msg.sender ==     owner, "Only the Owner can release payments.");
+        require(phases[_phaseIndex].state == State.Completed, "The phase must be completed before payments can be released.");
+        require(_amount <= phases[_phaseIndex].amountDue, "Cannot release more funds than the due amount.");
+        paymentReleased += _amount;
+        phases[_phaseIndex].amountDue -= _amount;
+    }
+
+    function setAmountDue(uint _phaseIndex, uint _amount) public {
+        require(msg.sender == architect, "Only the Architect can set the amount due.");
+        phases[_phaseIndex].amountDue = _amount;
+    }
+
+    function checkQuality(uint _phaseIndex) public view returns (State) {
+        require(msg.sender == architect, "Only the Architect can check the quality.");
+        return phases[_phaseIndex].state;
+    }
+
+    function getDeadline(uint _phaseIndex) public view returns (uint) {
+        return phases[_phaseIndex].deadline;
+    }
+    
+    function getAmountDue(uint _phaseIndex) public view returns (uint) {
+        return phases[_phaseIndex].amountDue;
     }
 }
