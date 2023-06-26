@@ -4,13 +4,13 @@ const { ethers } = require("hardhat");
 describe("PPC2000 Contract", function() {
   let PPC2000;
   let ppc2000;
-  let owner, architect, contractor1, contractor2, registry, bridge, totalPhases;
+  let owner, architect, contractor1, contractor2, totalPhases;
   
   beforeEach(async function() {
     PPC2000 = await ethers.getContractFactory("PPC2000");
-    [owner, architect, contractor1, contractor2, registry, bridge] = await ethers.getSigners();
+    [owner, architect, contractor1, contractor2] = await ethers.getSigners();
     totalPhases = 3; // or any number you want
-    ppc2000 = await PPC2000.deploy(registry.address, bridge.address, owner.address, architect.address, contractor1.address, contractor2.address, totalPhases);
+    ppc2000 = await PPC2000.deploy(owner.address, architect.address, contractor1.address, contractor2.address, totalPhases);
     await ppc2000.deployed();
   });
 
@@ -37,7 +37,7 @@ describe("PPC2000 Contract", function() {
       await ppc2000.connect(architect).startPhase(0);
       await ppc2000.connect(architect).completePhase(0);
 
-      expect(await ppc2000.checkQuality(0)).to.equal(2); // 2 corresponds to the "Completed" state in the enum
+      expect((await ppc2000.checkQuality(0)).toNumber()).to.equal(2); // 2 corresponds to the "Completed" state in the enum
     });
   });
 

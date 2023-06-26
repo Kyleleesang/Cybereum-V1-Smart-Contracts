@@ -21,6 +21,12 @@
   },
   "homepage": "https://github.com/ProBloCh/Smart_Contracts#readme",
   "devDependencies": {
+    "chai": "^4.3.7",
     "hardhat": "^2.16.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^4.9.2",
+    "@openzeppelin/contracts-upgradeable": "^4.9.2",
+    "npm-install-missing": "^0.1.4"
   }
 }

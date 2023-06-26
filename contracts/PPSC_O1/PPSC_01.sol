@@ -1,20 +1,7 @@
-pragma solidity ^0.7.0;
-
-import "https://github.com/Entra-DID/Entra-DID-Registry/EntraDIDRegistry.sol";
-import "https://github.com/OpenMined/Parity-Bridge/ParityBridge.sol";
+pragma solidity ^0.8.9;
 
 contract PPC2000 {
-    EntraDIDRegistry public registry;
-    ParityBridge public bridge;
-
-    // Declare payment variables
-    uint public paymentAmount;
-    uint public paymentReleased;
-
-    // Declare timeline variables
-    uint public phase;
-    uint public totalPhases;
-
+    // Define parties involved
     address public owner;
     address public architect;
     address public contractor1;
@@ -22,7 +9,6 @@ contract PPC2000 {
 
     // Create an enum for project states
     enum State { NotStarted, InProgress, Completed }
-    State public state;
 
     // Define a struct for project phases
     struct Phase {
@@ -32,17 +18,13 @@ contract PPC2000 {
     }
 
     Phase[] public phases;
-
     mapping(address => bool) public signatures;
 
-    constructor(EntraDIDRegistry _registry, ParityBridge _bridge, address _owner, address _architect, address _contractor1, address _contractor2, uint _totalPhases) public {
-        registry = _registry;
-        bridge = _bridge;
+    constructor(address _owner, address _architect, address _contractor1, address _contractor2, uint _totalPhases) public {
         owner = _owner;
         architect = _architect;
         contractor1 = _contractor1;
         contractor2 = _contractor2;
-        totalPhases = _totalPhases;
 
         // Initialize project phases
         for(uint i = 0; i < _totalPhases; i++) {
@@ -51,7 +33,7 @@ contract PPC2000 {
     }
 
     function signContract() public {
-        require(registry.verifyCredential(msg.sender, "Owner") || registry.verifyCredential(msg.sender, "Architect") || registry.verifyCredential(msg.sender, "Contractor1") || registry.verifyCredential(msg.sender, "Contractor2"), "The entity must have a valid Entra VC.");
+        require(msg.sender == owner || msg.sender == architect || msg.sender == contractor1 || msg.sender == contractor2, "The entity is not recognized.");
         signatures[msg.sender] = true;
     }
 
@@ -75,10 +57,9 @@ contract PPC2000 {
     }
 
     function releasePayment(uint _phaseIndex, uint _amount) public {
-        require(msg.sender ==     owner, "Only the Owner can release payments.");
+        require(msg.sender == owner, "Only the Owner can release payments.");
         require(phases[_phaseIndex].state == State.Completed, "The phase must be completed before payments can be released.");
         require(_amount <= phases[_phaseIndex].amountDue, "Cannot release more funds than the due amount.");
-        paymentReleased += _amount;
         phases[_phaseIndex].amountDue -= _amount;
     }
 
