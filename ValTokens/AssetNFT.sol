@@ -5,14 +5,14 @@ import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import "./SafeMath.sol";
+import "@openzeppelin/contracts/utils/math/SafeMath.sol";
 
 contract AssetNFT is ERC721URIStorage, Ownable {
     using SafeERC20 for IERC20;
     using SafeMath for uint256;
     
 uint256 private _totalSupply;
-mapping (address => uint256) public balanceOf;
+mapping (address => uint256) public balances;
 mapping (address => mapping (address => bool)) public allowed;
 
 struct Asset {
@@ -30,8 +30,16 @@ IERC20 public token;
 constructor(IERC20 _token, uint256 _supply) ERC721("AssetNFT", "ASSETNFT") {
     token = _token;
     _totalSupply = _supply;
-    balanceOf[msg.sender] = _totalSupply;
+    balances[msg.sender] = _totalSupply;
 }
+//dummy ones that need an override
+    function name() public view override returns (string memory) {
+        return "AssetNFT";
+    }
+
+    function symbol() public view override returns (string memory) {
+        return "ASSETNFT";
+    }
 
 // Function for allowing approved addresses to transfer token ownership
 function approve(address _to) public {
@@ -40,35 +48,25 @@ function approve(address _to) public {
 
 // Function to burn tokens and update the total supply accordingly
 function burn(address _owner, uint256 _tokenId) public {
-    require(_tokenId > 0 && _tokenId <= balanceOf[_owner], "Token does not exist or amount is greater than balance");
-    balanceOf[_owner] -= _tokenId;
+    require(_tokenId > 0 && _tokenId <= balances[_owner], "Token does not exist or amount is greater than balance");
+    balances[_owner] -= _tokenId;
     _totalSupply -= _tokenId;
 }
 
-function mintAsset(
-    string memory _assetType, 
-    bytes32[] memory _params
-) public onlyOwner {
-    assets.push(Asset(
-        nextAssetId, 
-        _assetType
-    ));
+function mintAsset(string memory _assetType, bytes32[] memory _params) public onlyOwner {
+    assets.push(Asset( nextAssetId, _assetType));
+    nextAssetId++;
     _safeMint(msg.sender, nextAssetId);
-    _setTokenURI(nextAssetId, string(abi.encodePacked("https://example.com/asset/", uint2str(nextAssetId))));
+    _setTokenURI(nextAssetId, string(abi.encodePacked("https://example.com/asset/", uint2str(int256(nextAssetId)))));
     for (uint i = 0; i < _params.length; i += 2) {
         assetParams[nextAssetId][_params[i]] = _params[i+1];
     }
     nextAssetId++;
 }
 
-function createAsset(
-    string memory _assetType, 
-    bytes32[] memory _params
-) public {
-    assets.push(Asset(
-        nextAssetId, 
-        _assetType
-    ));
+/* Duplicate
+function createAsset(string memory _assetType, bytes32[] memory _params) public {
+    assets.push(Asset(nextAssetId, _assetType));
     _safeMint(msg.sender, nextAssetId);
     _setTokenURI(nextAssetId, string(abi.encodePacked("https://example.com/asset/", uint2str(nextAssetId))));
 for (uint i = 0; i < _params.length; i += 2) {
@@ -76,9 +74,9 @@ assetParams[nextAssetId][_params[i]] = _params[i+1];
 }
 nextAssetId++;
 }
-
-function getAsset(uint256 _id) public view returns (Asset memory, mapping(bytes32 => bytes32) memory) {
-return (assets[_id], assetParams[_id]);
+*/
+function getAsset(uint256 _id) public view returns (Asset memory) {
+return (assets[_id]);
 }
 
 function transferAsset(address _to, uint256 _id) public {
@@ -90,17 +88,17 @@ function buyTokens(uint256 _id, uint256 _amount) public {
   uint256 cost = _amount * 1 ether;
   require(token.allowance(msg.sender, address(this)) >= cost, "Not enough token allowance");
   token.safeTransferFrom(msg.sender, address(this), cost);
-  bytes32 sender = bytes32(msg.sender);
-  assetParams[_id][bytes32("balanceOf")][sender] += bytes32(_amount);
+  bytes32 sender = bytes32(uint256(uint160(msg.sender)));
+  assetParams[_id][bytes32("balances")][sender] += bytes32(_amount);
 }
 
 function sellTokens(uint256 _id, uint256 _amount) public {
   require(_id < nextAssetId, "Asset does not exist");
   Asset storage asset = assets[_id];
   bytes32 sender = bytes32(msg.sender);
-  bytes32 balance = assetParams[_id][bytes32("balanceOf")][sender];
+  bytes32 balance = assetParams[_id][bytes32("balances")][sender];
   require(balance >= bytes32(_amount), "Not enough tokens");
-  assetParams[_id][bytes32("balanceOf")][sender] = balance - bytes32(_amount);
+  assetParams[_id][bytes32("balances")][sender] = balance - bytes32(_amount);
   token.safeTransfer(msg.sender, _amount * 1 ether);
 }
 

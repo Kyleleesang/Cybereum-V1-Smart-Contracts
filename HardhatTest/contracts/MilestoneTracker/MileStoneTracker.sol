@@ -36,7 +36,8 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
   struct Milestone {
       address client;
       uint id;
-      string description;
+      bytes32 description;
+
       address[] contractors;
       address verifier;
       uint deadline;
@@ -197,7 +198,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
     }
 
     function createMilestone(
-      string calldata _description,
+      bytes32 _description,
       address[]  calldata _contractors,
       address _verifier,
       uint _deadline,
@@ -269,7 +270,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         return milestones[_milestoneId].projectValue;
     }
   
-    function getMilestone(uint _milestoneId) public view returns (uint id, string memory description, uint amount, MilestoneType milestoneType) {
+    function getMilestone(uint _milestoneId) public view returns (uint id, bytes32 description, uint amount, MilestoneType milestoneType) {
         require(_milestoneId < numMilestones, "Invalid milestone ID");
         Milestone storage milestone = milestones[_milestoneId];
         return (milestone.id, milestone.description, milestone.amount, milestone.milestoneType);
@@ -300,7 +301,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
       uint256 amountToPay = milestone.amount;
       if (block.timestamp > milestone.deadline) {
           amountToPay = amountToPay.sub(milestone.penalty);
-          _updateReputation(milestone.verifier, 1);
+          updateReputation(milestone.verifier, 1);
       }
       if (milestone.projectValue > 0) {
           uint256  totalPayment = 0;
@@ -337,11 +338,11 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
       emit MilestoneCompleted(_milestoneId, milestone.documentHash);
       //go through the array of contractors in the milestone and updateReputation
       for(uint i = 0; i < milestones[_milestoneId].contractors.length; i++) {
-          _updateReputation(milestone.contractors[i], 1);
+          updateReputation(milestone.contractors[i], 1);
       }
-      //_updateReputation(milestone.contractors, 1); // Increase contractors' reputation score for completing a milestone
-      _updateReputation(milestone.client, 1); // Increase client reputation score for completing a milestone
-      _updateReputation(milestone.verifier, 1); // Increase verifier reputation score for completing a milestone
+      //updateReputation(milestone.contractors, 1); // Increase contractors' reputation score for completing a milestone
+      updateReputation(milestone.client, 1); // Increase client reputation score for completing a milestone
+      updateReputation(milestone.verifier, 1); // Increase verifier reputation score for completing a milestone
   
       //if (ProjectOrganizationInterface(milestone.client).getNumMilestones() == numMilestones) {
       //if (getNumMilestones() == numMilestones) {
@@ -558,7 +559,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
     }
     */
     
-    function _updateReputation(address _user, uint _amount) internal {
+    function updateReputation(address _user, uint _amount) internal {
       Reputation storage reputation;
       if (milestones[numMilestones - 1].verifier == _user) {
           reputation = verifierReputations[_user];
