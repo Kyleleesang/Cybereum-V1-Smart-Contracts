@@ -37,6 +37,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
       address client;
       uint id;
       bytes32 description;
+
       address[] contractors;
       address verifier;
       uint deadline;

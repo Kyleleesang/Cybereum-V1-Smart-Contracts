@@ -11,7 +11,6 @@ const network = "goerli";
 
 //const HardhatContract = new ethers.Contract(address, abi, signer);
 //const provider = new ethers.provider.JsonRpcProvider(`https://<network>.alchemyapi.io/v2/YOUR-API-KEY`);
-
 //create an async function to create a Milestone
 
 async function CreateMilestone(){
@@ -40,7 +39,6 @@ async function CreateMilestone(){
     return {HardhatContract, FirstMilestone, Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, signer};
         
 }
-
 
 describe("Milestone Tracker",  function () {
 
@@ -101,18 +99,7 @@ describe("Milestone Tracker",  function () {
         //later check to see that the completion NFT has been awarded
     });
     */
-    
-    /*
-    it("Should successfully decrease someone's reputation", async function () {
-        const HardhatContract = await CreateMilestone();
-        const Contractor1 = new ethers.Wallet.createRandom();
-        await HardhatContract.updateReputation(Contractor1.address, 1);
-        await HardhatContract.updateReputation(Contractor1.address, -1);
-        const reputation = await HardhatContract.contractorReputations(Contractor1.address);
-        assert (reputation == 0);
-    });
 
-    it ("Should successfully increase someone's reputation", async function () {
         const HardhatContract = await CreateMilestone();
         const Contractor1 = new ethers.Wallet.createRandom();
         await HardhatContract.updateReputation(Contractor1.address, 1);
@@ -120,7 +107,6 @@ describe("Milestone Tracker",  function () {
         assert (reputation == 1);
     });
     */
-    
 
     /* This includes the NFT, will refactor later
     it("Should only let a valid verfier update a payment Milestone", async function () {
