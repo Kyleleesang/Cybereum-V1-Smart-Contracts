@@ -1,29 +1,53 @@
-const { expect } = require("chai");
-const { ethers } = require("hardhat");
+const { assert } = require('chai');
+const { ethers } = require('hardhat');
+const { expectEvent, expectRevert } = require('@openzeppelin/test-helpers');
 
-describe("VCDAO", function() {
-  let VCDAO;
-  let vcdao;
+describe('VCDAO', function() {
+  let VCDAO, vcdao, owner, addr1, addr2;
 
-  beforeEach(async function() {
+  before(async () => {
     VCDAO = await ethers.getContractFactory("VCDAO");
+    [owner, addr1, addr2, _] = await ethers.getSigners();
     vcdao = await VCDAO.deploy();
-    await vcdao.deployed();
   });
 
-  it("Should deploy contract and initialize correctly", async function() {
-    expect(await vcdao.totalCompanies()).to.equal(0);
-    expect(await vcdao.totalMembers()).to.equal(0);
+  it('deploys successfully', async function() {
+    assert(vcdao.address !== '');
   });
 
-  it("Should add a company correctly", async function() {
-    await vcdao.addCompany("0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B", "Company1", "123 Fake Street", "company1@gmail.com", "www.company1.com");
-    const company = await vcdao.companies("0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B");
-    expect(company.name).to.equal("Company1");
-    expect(company.registeredOffice).to.equal("123 Fake Street");
-    expect(company.email).to.equal("company1@gmail.com");
-    expect(company.website).to.equal("www.company1.com");
-    expect(company.status).to.equal(0); //Unverified status
+  it('starts with the correct owner', async function() {
+    assert.equal(await vcdao.owner(), owner.address);
   });
 
+  it('cannot add unverified user as a member', async function() {
+    await expectRevert(vcdao.connect(addr1).addMember(addr2.address), 'Caller is not a member');
+  });
+
+  it('adds a new member', async function() {
+    let tx = await vcdao.addMember(addr1.address);
+    await expectEvent(tx, 'NewMember', { member: addr1.address });
+    assert.equal(await vcdao.isMember(addr1.address), true);
+  });
+
+  it('removes a member', async function() {
+    let tx = await vcdao.removeMember(addr1.address);
+    await expectEvent(tx, 'MemberRemoved', { member: addr1.address });
+    assert.equal(await vcdao.isMember(addr1.address), false);
+  });
+
+  it('pauses and unpauses the contract', async function() {
+    let tx = await vcdao.pause();
+    await expectEvent(tx, 'Paused', { account: owner.address });
+    assert.equal(await vcdao.paused(), true);
+
+    tx = await vcdao.unpause();
+    await expectEvent(tx, 'Unpaused', { account: owner.address });
+    assert.equal(await vcdao.paused(), false);
+  });
+
+  it('cannot perform restricted operations when paused', async function() {
+    await vcdao.pause();
+    await expectRevert(vcdao.addMember(addr1.address), 'Pausable: paused');
+    await vcdao.unpause();
+  });
 });
