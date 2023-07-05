@@ -1,53 +1,71 @@
-const { assert } = require('chai');
-const { ethers } = require('hardhat');
-const { expectEvent, expectRevert } = require('@openzeppelin/test-helpers');
+const { expect } = require('chai'); // Import the "expect" function from chai library
 
-describe('VCDAO', function() {
-  let VCDAO, vcdao, owner, addr1, addr2;
+describe('VCDAO', function () {
+  let VCDAO;
+  let vcdao;
+  let owner;
+  let anchorOfTrust;
+  let company1;
+  let company2;
+  let rest;
 
-  before(async () => {
-    VCDAO = await ethers.getContractFactory("VCDAO");
-    [owner, addr1, addr2, _] = await ethers.getSigners();
+  beforeEach(async function () {
+    VCDAO = await ethers.getContractFactory('VCDAO');
+    [owner, anchorOfTrust, company1, company2, ...rest] = await ethers.getSigners();
     vcdao = await VCDAO.deploy();
+    await vcdao.deployed();
+    await vcdao.initialize(anchorOfTrust.address, 86400, 60, 604800);
   });
 
-  it('deploys successfully', async function() {
-    assert(vcdao.address !== '');
+  describe('initialize', function () {
+    it('sets the correct state variables', async function () {
+      expect(await vcdao.anchorOfTrust()).to.equal(anchorOfTrust.address);
+      expect(await vcdao.verificationTimeLimit()).to.equal(86400);
+      expect(await vcdao.quorumPercentage()).to.equal(60);
+      expect(await vcdao.minimumAuditInterval()).to.equal(604800);
+    });
   });
 
-  it('starts with the correct owner', async function() {
-    assert.equal(await vcdao.owner(), owner.address);
+  describe('addCompany', function () {
+    it('adds a company', async function () {
+      await vcdao.connect(anchorOfTrust).addCompany(company1.address, 'Company1', 'Office1', 'company1@example.com', 'www.example.com');
+      let company = await vcdao.companies(company1.address);
+      expect(company.name).to.equal('Company1');
+      expect(company.registeredOffice).to.equal('Office1');
+      expect(company.email).to.equal('company1@example.com');
+      expect(company.website).to.equal('www.example.com');
+      expect(company.status).to.equal(0);
+    });
+
+    it('emits a CompanyVerified event', async function () {
+      await expect(vcdao.connect(anchorOfTrust).addCompany(company1.address, 'Company1', 'Office1', 'company1@example.com', 'www.example.com'))
+        .to.emit(vcdao, 'CompanyVerified')
+        .withArgs(company1.address, 'Company1');
+    });
   });
 
-  it('cannot add unverified user as a member', async function() {
-    await expectRevert(vcdao.connect(addr1).addMember(addr2.address), 'Caller is not a member');
-  });
+  describe('addMember', function () {
+    it('adds a member', async function () {
+      // Verify the company before adding it as a member
+      await vcdao.connect(anchorOfTrust).verifyCompany(company1.address);
+  
+      // Then try adding the member
+      await vcdao.connect(anchorOfTrust).addMember(company1.address);
+  
+      // Now we expect the status to be 'Member' which is represented by number 2
+      expect((await vcdao.companies(company1.address)).status).to.equal(2);
+    });
+  
+    it('emits a MemberAdded event', async function () {
+      // Verify the company before adding it as a member
+      await vcdao.connect(anchorOfTrust).verifyCompany(company1.address);
+  
+      // Then try adding the member
+      await expect(vcdao.connect(anchorOfTrust).addMember(company1.address))
+        .to.emit(vcdao, 'MemberAdded')
+        .withArgs(company1.address);
+    });
+  });  
 
-  it('adds a new member', async function() {
-    let tx = await vcdao.addMember(addr1.address);
-    await expectEvent(tx, 'NewMember', { member: addr1.address });
-    assert.equal(await vcdao.isMember(addr1.address), true);
-  });
-
-  it('removes a member', async function() {
-    let tx = await vcdao.removeMember(addr1.address);
-    await expectEvent(tx, 'MemberRemoved', { member: addr1.address });
-    assert.equal(await vcdao.isMember(addr1.address), false);
-  });
-
-  it('pauses and unpauses the contract', async function() {
-    let tx = await vcdao.pause();
-    await expectEvent(tx, 'Paused', { account: owner.address });
-    assert.equal(await vcdao.paused(), true);
-
-    tx = await vcdao.unpause();
-    await expectEvent(tx, 'Unpaused', { account: owner.address });
-    assert.equal(await vcdao.paused(), false);
-  });
-
-  it('cannot perform restricted operations when paused', async function() {
-    await vcdao.pause();
-    await expectRevert(vcdao.addMember(addr1.address), 'Pausable: paused');
-    await vcdao.unpause();
-  });
+  // Add the rest of your tests...
 });

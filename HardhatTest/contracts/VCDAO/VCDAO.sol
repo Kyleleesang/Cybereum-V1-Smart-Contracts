@@ -69,6 +69,9 @@ contract VCDAO is Initializable, OwnableUpgradeable, PausableUpgradeable {
     }
     
     function initialize(address _anchorOfTrust, uint _verificationTimeLimit, uint _quorumPercentage, uint _minimumAuditInterval) public initializer {
+        __Ownable_init();
+        __Pausable_init();
+        
         anchorOfTrust = _anchorOfTrust;
         verificationTimeLimit = _verificationTimeLimit;
         quorumPercentage = _quorumPercentage;
@@ -84,7 +87,7 @@ contract VCDAO is Initializable, OwnableUpgradeable, PausableUpgradeable {
         company.status = Status.Unverified;
         company.verificationDate = 0;
         company.revocationDate = 0;
-        company.reliabilityScore = 0;
+        company.reliabilityScore =        0;
         company.memberAddress = _companyAddress;
         
         totalCompanies = totalCompanies.add(1);
@@ -166,5 +169,11 @@ contract VCDAO is Initializable, OwnableUpgradeable, PausableUpgradeable {
     function unpause() public onlyOwner {
         _unpause();
     }
-}
 
+    function verifyCompany(address _companyAddress) public onlyAnchorOfTrust {
+        companies[_companyAddress].status = Status.Verified;
+        companies[_companyAddress].verificationDate = block.timestamp;
+
+        // You can also emit an event here if you want.
+    }
+}
