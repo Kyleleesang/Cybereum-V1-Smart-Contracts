@@ -351,7 +351,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
       //if (ProjectOrganizationInterface(milestone.client).isProjectCompleted()) {
      //   if (isProjectCompleted()) {
           _payVerifiers();
-     // }
+     // }                              
   }
 
 
@@ -486,18 +486,6 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
       return true;
     }
   
-  // Helper function to check if all milestones are paid
-  /*
-  function _areAllMilestonesPaid() private view returns (bool) {
-      for (uint i = 0; i < milestones.length; i++) {
-          if (!milestones[i].completed) {
-              return false;
-          }
-      }
-      return true;
-  }
-  */
-  
 /* will return when NFT functionality comes back
   function mintNFTToken(uint _milestoneId, uint256 _paymentMilestoneIndex, address _to) internal {
       Milestone storage milestone = milestones[_milestoneId];
@@ -617,14 +605,5 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
     }
 }
 
-/* will be in a seperate smart contract
-  function resolveDispute(uint _milestoneId) public {
-      Milestone storage milestone = milestones[_milestoneId];
-      require(milestone.client == msg.sender, "Only the client can resolve disputes");
-      require(!milestone.completed, "Milestone has already been completed");
-      milestone.disputeStatus = true;
-      milestone.completed = false;
-      emit DisputeResolved(_milestoneId);
-  }
-*/
+
 
