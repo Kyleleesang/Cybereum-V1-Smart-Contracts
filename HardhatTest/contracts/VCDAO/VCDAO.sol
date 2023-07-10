@@ -119,10 +119,11 @@ contract VCDAO is Initializable, OwnableUpgradeable, PausableUpgradeable {
     }
     
     function vote(address _memberAddress) public isVerified(msg.sender) {
+        require(companies[_memberAddress].status >= Status.Verified, "Company is not verified");
         require(!votes[msg.sender][_memberAddress], "Already voted for this member");
-        
+            
         votes[msg.sender][_memberAddress] = true;
-        
+            
         emit VoteCasted(msg.sender, _memberAddress);
     }
     
