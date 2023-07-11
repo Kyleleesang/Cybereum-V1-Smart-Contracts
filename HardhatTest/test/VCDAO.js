@@ -1,6 +1,8 @@
 const { expect } = require('chai');
 const { ethers } = require('hardhat');
 const VCDAO = artifacts.require('VCDAO');
+const Hardhat = require("hardhat");
+require('dotenv').config();
 
 contract('VCDAO', (accounts) => {
   beforeEach(async function () {
@@ -8,13 +10,18 @@ contract('VCDAO', (accounts) => {
     // You can replace accounts[0] with your specific addresses if you want.
   });
 
-describe('VCDAO', function () {
+describe('VCDAO', async function () {
     let VCDAO;
     let vcdao;
     let owner;
     let anchorOfTrust;
     let member1;
     let member2;
+
+    // Initialize address for VCDAO
+    const HardhatVCDAO = await Hardhat.ethers.getContractFactory("MilestoneTracker");
+    const HardhatContract = await HardhatVCDAO.deploy();
+    console.log("Hardhat VCDAO deployed to:", HardhatContract.address);
 
     beforeEach(async () => {
         VCDAO = await ethers.getContractFactory('VCDAO');
