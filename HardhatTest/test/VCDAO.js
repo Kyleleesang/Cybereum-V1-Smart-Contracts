@@ -1,5 +1,12 @@
 const { expect } = require('chai');
 const { ethers } = require('hardhat');
+const VCDAO = artifacts.require('VCDAO');
+
+contract('VCDAO', (accounts) => {
+  beforeEach(async function () {
+    this.vcdao = await VCDAO.new({ from: accounts[0] });
+    // You can replace accounts[0] with your specific addresses if you want.
+  });
 
 describe('VCDAO', function () {
     let VCDAO;
@@ -87,4 +94,125 @@ describe('VCDAO', function () {
             await expect(vcdao.connect(anchorOfTrust).revokeCompany(addrs[0].address)).to.be.revertedWith("Company is not verified");
         });
     });
+
+    describe('addCompany', function() {
+      it('should allow the anchor of trust to add a company', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const company = await this.vcdao.companies(companyAddress);
+          expect(company.name).to.equal('Test Company');
+      });
+    });
+
+    describe('addMember', function() {
+      it('should allow the anchor of trust to add a member', async function () {
+          await this.vcdao.addMember(memberAddress, { from: anchorOfTrust });
+          const company = await this.vcdao.companies(memberAddress);
+          expect(company.status.toString()).to.equal('2');
+      });
+  });
+
+    describe('removeMember', function() {
+        it('should allow the anchor of trust to remove a member', async function () {
+            await this.vcdao.addMember(memberAddress, { from: anchorOfTrust });
+            await this.vcdao.removeMember(memberAddress, { from: anchorOfTrust });
+            const company = await this.vcdao.companies(memberAddress);
+            expect(company.status.toString()).to.equal('1');
+        });
+    });
+
+    describe('raiseDispute', function() {
+        it('should allow a member to raise a dispute against a verified company', async function () {
+            await this.vcdao.addMember(memberAddress, { from: anchorOfTrust });
+            await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+            const tx = await this.vcdao.raiseDispute(companyAddress, 'Test Dispute', { from: memberAddress });
+            expectEvent(tx, 'DisputeRaised');
+        });
+    });
+
+    describe('resolveDispute', function() {
+      it('should allow the anchor of trust to resolve a dispute', async function () {
+          await this.vcdao.addMember(memberAddress, { from: anchorOfTrust });
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          await this.vcdao.raiseDispute(companyAddress, 'Test Dispute', { from: memberAddress });
+          const tx = await this.vcdao.resolveDispute(memberAddress, companyAddress, true, { from: anchorOfTrust });
+          expectEvent(tx, 'DisputeResolved');
+      });
+  });
+
+  describe('sendEmailVerification', function() {
+      it('should allow the anchor of trust to send email verification', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const tx = await this.vcdao.sendEmailVerification(companyAddress, { from: anchorOfTrust });
+          expectEvent(tx, 'EmailVerificationSent');
+      });
+  });
+
+  describe('confirmEmailVerification', function() {
+      it('should allow the anchor of trust to confirm email verification', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const tx = await this.vcdao.confirmEmailVerification(companyAddress, { from: anchorOfTrust });
+          expectEvent(tx, 'EmailVerified');
+      });
+  });
+
+  describe('sendWebsiteVerification', function() {
+      it('should allow the anchor of trust to send website verification', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const tx = await this.vcdao.sendWebsiteVerification(companyAddress, { from: anchorOfTrust });
+          expectEvent(tx, 'WebsiteVerificationSent');
+      });
+  });
+
+  describe('confirmWebsiteVerification', function() {
+      it('should allow the anchor of trust to confirm website verification', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const tx = await this.vcdao.confirmWebsiteVerification(companyAddress, { from: anchorOfTrust });
+          expectEvent(tx, 'WebsiteVerified');
+      });
+  });
+
+  describe('addCredential', function() {
+      it('should allow the anchor of trust to add a credential', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          await this.vcdao.addCredential(companyAddress, 'Test Credential', { from: anchorOfTrust });
+          const company = await this.vcdao.companies(companyAddress);
+          expect(company.credentials[0]).to.equal('Test Credential');
+      });
+  });
+
+  describe('removeCredential', function() {
+      it('should allow the anchor of trust to remove a credential', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          await this.vcdao.addCredential(companyAddress, 'Test Credential', { from: anchorOfTrust });
+          await this.vcdao.removeCredential(companyAddress, 0, { from: anchorOfTrust });
+          const company = await this.vcdao.companies(companyAddress);
+          expect(company.credentials[0]).to.equal('');
+      });
+  });
+
+  describe('verifyCompany', function() {
+      it('should allow the anchor of trust to verify a company', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          await this.vcdao.verifyCompany(companyAddress, { from: anchorOfTrust });
+          const company = await this.vcdao.companies(companyAddress);
+          expect(company.status.toString()).to.equal('1');
+      });
+  });
+
+  describe('pause', function() {
+      it('should allow the owner to pause the contract', async function () {
+          const tx = await this.vcdao.pause({ from: owner });
+          expectEvent(tx, 'Paused');
+      });
+  });
+
+  describe('unpause', function() {
+      it('should allow the owner to unpause the contract', async function () {
+          await this.vcdao.pause({ from: owner });
+          const tx = await this.vcdao.unpause({ from: owner });
+          expectEvent(tx, 'Unpaused');
+      });
+  });
+});
+
 });
