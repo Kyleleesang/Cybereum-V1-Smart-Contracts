@@ -129,19 +129,23 @@ describe('VCDAO', function () {
       
           expect(memberAddedEvent).to.exist;
           expect(memberAddedEvent.args.memberAddress).to.equal(companyAddress);
-        });
-      
-        // Add more test cases specific to the addMember function
+        });    
       });
 
-    describe('removeMember', function() {
-        it('should allow the anchor of trust to remove a member', async function () {
-            await this.vcdao.addMember(memberAddress, { from: anchorOfTrust });
-            await this.vcdao.removeMember(memberAddress, { from: anchorOfTrust });
-            const company = await this.vcdao.companies(memberAddress);
-            expect(company.status.toString()).to.equal('1');
+      describe("removeMember", function () {
+        it("should allow the anchor of trust to remove a member", async function () {
+          // Add and verify the company first before adding a member, then removing it
+          const tempMemberAddress = memberAddress;
+          await vcdao.connect(anchorOfTrust).addCompany(tempMemberAddress, "Company 1", "Registered Office 1", "company1@example.com", "http://www.company1.com");
+          await vcdao.connect(anchorOfTrust).verifyCompany(tempMemberAddress);
+          await vcdao.connect(anchorOfTrust).addMember(tempMemberAddress);
+      
+          // Remove the member that belongs to the verified company
+          await vcdao.connect(anchorOfTrust).removeMember(tempMemberAddress);
+          const company = await vcdao.companies(tempMemberAddress);
+          expect(company.status.toString()).to.equal("1");
         });
-    });
+      });
 
     describe('raiseDispute', function() {
         it('should allow a member to raise a dispute against a verified company', async function () {
