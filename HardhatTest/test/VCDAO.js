@@ -104,28 +104,28 @@ describe('VCDAO', function () {
     });
 
     describe('addCompany', function() {
+        // Connect directly to signer (anchorOfTrust in this case)
         it('should allow the anchor of trust to add a company', async function () {
-            // Specify Ethers-JS contract interaction, connect with signer (itc, anchorOfTrust)
             await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com');
             const company = await vcdao.companies(companyAddress);
             expect(company.name).to.equal('Test Company');
         });
-      });
+    });
       
 
-    describe('addMember', function() {
-      it('should allow the anchor of trust to add a member', async function () {
-          await vcdao.connect(anchorOfTrust).addMember(memberAddress, { from: anchorOfTrust });
-          const company = await vcdao.companies(memberAddress);
-          expect(company.status.toString()).to.equal('2');
-      });
-  });
+      describe('addMember', function() {
+        it('should allow the anchor of trust to add a member', async function () {
+            await vcdao.connect(anchorOfTrust).addMember(memberAddress);
+            const company = await vcdao.companies(memberAddress);
+            expect(company.memberStatus).to.be.true;
+        });
+    });
 
     describe('removeMember', function() {
         it('should allow the anchor of trust to remove a member', async function () {
-            await vcdao.connect(anchorOfTrust).addMember(memberAddress, { from: anchorOfTrust });
-            await vcdao.connect(anchorOfTrust).removeMember(memberAddress, { from: anchorOfTrust });
-            const company = await vcdao.companies(memberAddress);
+            await this.vcdao.addMember(memberAddress, { from: anchorOfTrust });
+            await this.vcdao.removeMember(memberAddress, { from: anchorOfTrust });
+            const company = await this.vcdao.companies(memberAddress);
             expect(company.status.toString()).to.equal('1');
         });
     });
