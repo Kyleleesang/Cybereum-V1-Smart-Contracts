@@ -110,14 +110,20 @@ describe('VCDAO', function () {
             const company = await vcdao.companies(companyAddress);
             expect(company.name).to.equal('Test Company');
         });
-    });
-      
+      });
 
       describe('addMember', function() {
         it('should allow the anchor of trust to add a member', async function () {
-            await vcdao.connect(anchorOfTrust).addMember(memberAddress);
-            const company = await vcdao.companies(memberAddress);
-            expect(company.memberStatus).to.be.true;
+            // First, add and verify a company
+            await this.vcdao.addCompany(companyAddress.address, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust.address });
+    
+            // Then, add a member associated with the verified company
+            await this.vcdao.verifyCompany(companyAddress.address, { from: anchorOfTrust.address });
+    
+            // Then, add a member associated with the verified company
+            const tx = await this.vcdao.addMember(memberAddress.address, { from: anchorOfTrust.address });
+    
+            expectEvent(tx, 'MemberAdded', { member: memberAddress.address });
         });
     });
 
