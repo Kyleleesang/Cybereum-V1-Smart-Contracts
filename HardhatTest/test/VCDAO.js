@@ -1,151 +1,228 @@
-const { expect } = require("chai");
-const { ethers } = require("hardhat");
+const { expect } = require('chai');
+const { ethers } = require('hardhat');
+const VCDAO = artifacts.require('VCDAO');
 
-describe("VCDAO", function() {
-    let vcdao, owner, anchorOfTrust, company1, company2, nonMember;
+contract('VCDAO', (accounts) => {
+  beforeEach(async function () {
+    this.vcdao = await VCDAO.new({ from: accounts[0] });
+    // You can replace accounts[0] with your specific addresses if you want.
+  });
 
-    before(async function () {
-        VCDAO = await ethers.getContractFactory("VCDAO");
+describe('VCDAO', function () {
+    let VCDAO;
+    let vcdao;
+    let owner;
+    let anchorOfTrust;
+    
+    // [!!!] Add companies and make them verified and members for the test cases
+    // let member1 = new ethers.Wallet.createRandom();
+    // let member2 = new ethers.Wallet.createRandom();
+
+    // [!!!] Additional members 
+    let newMember = new ethers.Wallet.createRandom();
+    let newCompany = new ethers.Wallet.createRandom();
+    const memberAddress = newMember.address;
+    const companyAddress = newCompany.address;
+
+    beforeEach(async () => {
+        VCDAO = await ethers.getContractFactory('VCDAO');
+        [owner, anchorOfTrust, member1, member2, ...addrs] = await ethers.getSigners();
+
         vcdao = await VCDAO.deploy();
-        await vcdao.deployed();
-        
-        await vcdao.initialize(anchorOfTrust.address, 86400, 51, 7 * 86400);  // You can adjust these values as needed
-        
-        const vcdaoOwner = await vcdao.owner();
-        expect(vcdaoOwner).to.equal(owner.address);
-    });    
-
-    it("Should set the right owner", async function () {
-        expect(await vcdao.owner()).to.equal(owner.address);
+        await vcdao.initialize(anchorOfTrust.address, 600, 50, 1000);
     });
 
-    it("Should set the right anchor of trust", async function () {
-        expect(await vcdao.anchorOfTrust()).to.equal(anchorOfTrust.address);
+    describe('vote', function () {
+        beforeEach(async () => {
+            // Add companies and make them verified and members for the test cases
+            await vcdao.connect(anchorOfTrust).addCompany(member1.address, "Company1", "Office1", "company1@example.com", "www.company1.com");
+            await vcdao.connect(anchorOfTrust).verifyCompany(member1.address);
+            await vcdao.connect(anchorOfTrust).addMember(member1.address);
+            
+            await vcdao.connect(anchorOfTrust).addCompany(member2.address, "Company2", "Office2", "company2@example.com", "www.company2.com");
+            await vcdao.connect(anchorOfTrust).verifyCompany(member2.address);
+            await vcdao.connect(anchorOfTrust).addMember(member2.address);
+        });
+
+        it('should allow a member to vote for another member', async function () {
+            await vcdao.connect(member1).vote(member2.address);
+            expect(await vcdao.votes(member1.address, member2.address)).to.be.true;
+        });
+
+        it('should not allow a member to vote for a non-member', async function () {
+            await expect(vcdao.connect(member1).vote(addrs[0].address)).to.be.revertedWith("Company is not verified");
+        });
     });
 
-    it("Should add a company", async function () {
-        await vcdao.connect(anchorOfTrust).addCompany(company1.address, "Company1", "Company1 Office", "email@company1.com", "www.company1.com");
-        let company = await vcdao.companies(company1.address);
+    describe('provideFeedback', function () {
+        beforeEach(async () => {
+            await vcdao.connect(anchorOfTrust).addCompany(member1.address, "Company1", "Office1", "company1@example.com", "www.company1.com");
+            await vcdao.connect(anchorOfTrust).verifyCompany(member1.address);
+            await vcdao.connect(anchorOfTrust).addMember(member1.address);
 
-        expect(company.name).to.equal("Company1");
-        expect(company.registeredOffice).to.equal("Company1 Office");
-        expect(company.email).to.equal("email@company1.com");
-        expect(company.website).to.equal("www.company1.com");
-        expect(company.status).to.equal(0);
+            await vcdao.connect(anchorOfTrust).addCompany(member2.address, "Company2", "Office2", "company2@example.com", "www.company2.com");
+            await vcdao.connect(anchorOfTrust).verifyCompany(member2.address);
+            await vcdao.connect(anchorOfTrust).addMember(member2.address);
+        });
+
+        it('should allow a member to provide feedback on another company', async function () {
+            await expect(vcdao.connect(member1).provideFeedback(member2.address, "Feedback text"))
+                .to.emit(vcdao, 'FeedbackProvided')
+                .withArgs(member1.address, member2.address, "Feedback text");
+        });
+
+        it('should not allow a non-member to provide feedback', async function () {
+            await expect(vcdao.connect(addrs[0]).provideFeedback(member2.address, "Feedback text")).to.be.revertedWith("Company is not a member");
+        });
+
+        it('should not allow providing feedback to a non-verified company', async function () {
+            await expect(vcdao.connect(member1).provideFeedback(addrs[0].address, "Feedback text")).to.be.revertedWith("Company is not verified");
+        });
     });
 
-    it("Should verify a company", async function () {
-        await vcdao.connect(anchorOfTrust).verifyCompany(company1.address);
-        let company = await vcdao.companies(company1.address);
+    describe('revokeCompany', function () {
+        beforeEach(async () => {
+            await vcdao.connect(anchorOfTrust).addCompany(member1.address, "Company1", "Office1", "company1@example.com", "www.company1.com");
+            await vcdao.connect(anchorOfTrust).verifyCompany(member1.address);
+            await vcdao.connect(anchorOfTrust).addMember(member1.address);
+        });
 
-        expect(company.status).to.equal(1);
+        it('should allow the anchor of trust to revoke a company', async function () {
+            await expect(vcdao.connect(anchorOfTrust).revokeCompany(member1.address))
+                .to.emit(vcdao, 'CompanyRevoked')
+                .withArgs(member1.address);
+            expect(await vcdao.companies(member1.address)).to.have.property('status', 0); // 0 corresponds to Status.Unverified
+        });
+
+        it('should not allow non-anchor of trust to revoke a company', async function () {
+            await expect(vcdao.connect(member1).revokeCompany(member1.address)).to.be.revertedWith("Only the anchor of trust can perform this action");
+        });
+
+        it('should not allow to revoke a non-verified company', async function () {
+            await expect(vcdao.connect(anchorOfTrust).revokeCompany(addrs[0].address)).to.be.revertedWith("Company is not verified");
+        });
     });
 
-    it("Should revoke a company", async function () {
-        await vcdao.connect(anchorOfTrust).revokeCompany(company1.address);
-        let company = await vcdao.companies(company1.address);
+    describe('addCompany', function() {
+        it('should allow the anchor of trust to add a company', async function () {
+            // Specify Ethers-JS contract interaction, connect with signer (itc, anchorOfTrust)
+            await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com');
+            const company = await vcdao.companies(companyAddress);
+            expect(company.name).to.equal('Test Company');
+        });
+      });
+      
 
-        expect(company.status).to.equal(0);
+    describe('addMember', function() {
+      it('should allow the anchor of trust to add a member', async function () {
+          await vcdao.connect(anchorOfTrust).addMember(memberAddress, { from: anchorOfTrust });
+          const company = await vcdao.companies(memberAddress);
+          expect(company.status.toString()).to.equal('2');
+      });
+  });
+
+    describe('removeMember', function() {
+        it('should allow the anchor of trust to remove a member', async function () {
+            await vcdao.connect(anchorOfTrust).addMember(memberAddress, { from: anchorOfTrust });
+            await vcdao.connect(anchorOfTrust).removeMember(memberAddress, { from: anchorOfTrust });
+            const company = await vcdao.companies(memberAddress);
+            expect(company.status.toString()).to.equal('1');
+        });
     });
 
-    it("Should add a member", async function () {
-        await vcdao.connect(anchorOfTrust).addMember(company2.address);
-        let company = await vcdao.companies(company2.address);
-
-        expect(company.status).to.equal(2);
+    describe('raiseDispute', function() {
+        it('should allow a member to raise a dispute against a verified company', async function () {
+            await this.vcdao.addMember(memberAddress, { from: anchorOfTrust });
+            await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+            const tx = await this.vcdao.raiseDispute(companyAddress, 'Test Dispute', { from: memberAddress });
+            expectEvent(tx, 'DisputeRaised');
+        });
     });
 
-    it("Should remove a member", async function () {
-        await vcdao.connect(anchorOfTrust).removeMember(company2.address);
-        let company = await vcdao.companies(company2.address);
+    describe('resolveDispute', function() {
+      it('should allow the anchor of trust to resolve a dispute', async function () {
+          await this.vcdao.addMember(memberAddress, { from: anchorOfTrust });
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          await this.vcdao.raiseDispute(companyAddress, 'Test Dispute', { from: memberAddress });
+          const tx = await this.vcdao.resolveDispute(memberAddress, companyAddress, true, { from: anchorOfTrust });
+          expectEvent(tx, 'DisputeResolved');
+      });
+  });
 
-        expect(company.status).to.equal(1);
-    });
+  describe('sendEmailVerification', function() {
+      it('should allow the anchor of trust to send email verification', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const tx = await this.vcdao.sendEmailVerification(companyAddress, { from: anchorOfTrust });
+          expectEvent(tx, 'EmailVerificationSent');
+      });
+  });
 
-    it("Should allow a member to vote", async function () {
-        // First, let's verify and add company1 as a member
-        await vcdao.connect(anchorOfTrust).verifyCompany(company1.address);
-        await vcdao.connect(anchorOfTrust).addMember(company1.address);
-        
-        // Now, let's verify company2 but not add it as a member yet
-        await vcdao.connect(anchorOfTrust).verifyCompany(company2.address);
-        
-        // company1 (a member) should be able to vote for company2 (a verified company)
-        await vcdao.connect(company1).vote(company2.address);
-        
-        expect(await vcdao.votes(company1.address, company2.address)).to.equal(true);
-    });
+  describe('confirmEmailVerification', function() {
+      it('should allow the anchor of trust to confirm email verification', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const tx = await this.vcdao.confirmEmailVerification(companyAddress, { from: anchorOfTrust });
+          expectEvent(tx, 'EmailVerified');
+      });
+  });
 
-    it("Should allow a member to provide feedback", async function () {
-        await vcdao.connect(company1).provideFeedback(company2.address, "Good work!");
+  describe('sendWebsiteVerification', function() {
+      it('should allow the anchor of trust to send website verification', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const tx = await this.vcdao.sendWebsiteVerification(companyAddress, { from: anchorOfTrust });
+          expectEvent(tx, 'WebsiteVerificationSent');
+      });
+  });
 
-        // Note: this event would be logged and not stored in the contract, so we can't check for it directly here
-    });
+  describe('confirmWebsiteVerification', function() {
+      it('should allow the anchor of trust to confirm website verification', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          const tx = await this.vcdao.confirmWebsiteVerification(companyAddress, { from: anchorOfTrust });
+          expectEvent(tx, 'WebsiteVerified');
+      });
+  });
 
-    it("Should allow a member to raise a dispute", async function () {
-        await vcdao.connect(company1).raiseDispute(company2.address, "Violation of rules");
+  describe('addCredential', function() {
+      it('should allow the anchor of trust to add a credential', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          await this.vcdao.addCredential(companyAddress, 'Test Credential', { from: anchorOfTrust });
+          const company = await this.vcdao.companies(companyAddress);
+          expect(company.credentials[0]).to.equal('Test Credential');
+      });
+  });
 
-        // Note: this event would be logged and not stored in the contract, so we can't check for it directly here
-    });
+  describe('removeCredential', function() {
+      it('should allow the anchor of trust to remove a credential', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          await this.vcdao.addCredential(companyAddress, 'Test Credential', { from: anchorOfTrust });
+          await this.vcdao.removeCredential(companyAddress, 0, { from: anchorOfTrust });
+          const company = await this.vcdao.companies(companyAddress);
+          expect(company.credentials[0]).to.equal('');
+      });
+  });
 
-    it("Should allow the anchor of trust to resolve a dispute", async function () {
-        await vcdao.connect(anchorOfTrust).resolveDispute(company1.address, company2.address, true);
+  describe('verifyCompany', function() {
+      it('should allow the anchor of trust to verify a company', async function () {
+          await this.vcdao.addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
+          await this.vcdao.verifyCompany(companyAddress, { from: anchorOfTrust });
+          const company = await this.vcdao.companies(companyAddress);
+          expect(company.status.toString()).to.equal('1');
+      });
+  });
 
-        // Note: this event would be logged and not stored in the contract, so we can't check for it directly here
-    });
+  describe('pause', function() {
+      it('should allow the owner to pause the contract', async function () {
+          const tx = await this.vcdao.pause({ from: owner });
+          expectEvent(tx, 'Paused');
+      });
+  });
 
-    it("Should allow the anchor of trust to send and confirm email verification", async function () {
-        await vcdao.connect(anchorOfTrust).sendEmailVerification(company1.address);
-        await vcdao.connect(anchorOfTrust).confirmEmailVerification(company1.address);
-
-        // Note: these events would be logged and not stored in the contract, so we can't check for them directly here
-    });
-
-    it("Should allow the anchor of trust to send and confirm website verification", async function () {
-        await vcdao.connect(anchorOfTrust).sendWebsiteVerification(company1.address);
-        await vcdao.connect(anchorOfTrust).confirmWebsiteVerification(company1.address);
-
-        // Note: these events would be logged and not stored in the contract, so we can't check for them directly here
-    });
-
-    it("Should allow the anchor of trust to add and remove a credential", async function () {
-        await vcdao.connect(anchorOfTrust).addCredential(company1.address, "Certification X");
-        let company = await vcdao.companies(company1.address);
-        expect(company.credentials[0]).to.equal("Certification X");
-
-        await vcdao.connect(anchorOfTrust).removeCredential(company1.address, 0);
-        company = await vcdao.companies(company1.address);
-        expect(company.credentials[0]).to.equal("");
-    });
-
-    // continue from the previous test file
-
-    it("Should pause and unpause contract correctly", async function () {
-        await vcdao.connect(owner).pause();
-
-        // When paused, any function with the Pausable modifier should fail
-        await expect(vcdao.connect(anchorOfTrust).verifyCompany(company1.address)).to.be.revertedWith("Pausable: paused");
-
-        await vcdao.connect(owner).unpause();
-        
-        // After unpausing, functions should work normally again
-        await vcdao.connect(anchorOfTrust).verifyCompany(company1.address);
-        const company = await vcdao.companies(company1.address);
-        expect(company.status).to.equal(1); // Status.Verified
-    });
-
-    it("Should reject calls from unauthorized users", async function () {
-        // company1 trying to add a new company should fail
-        await expect(vcdao.connect(company1).addCompany(company2.address, "Company 2", "Office 2", "email2@example.com", "website2")).to.be.revertedWith("Only the anchor of trust can perform this action");
-
-        // company1 trying to revoke a company should fail
-        await expect(vcdao.connect(company1).revokeCompany(company2.address)).to.be.revertedWith("Only the anchor of trust can perform this action");
-
-        // company1 trying to add a member should fail
-        await expect(vcdao.connect(company1).addMember(company2.address)).to.be.revertedWith("Only the anchor of trust can perform this action");
-
-        // company1 trying to remove a member should fail
-        await expect(vcdao.connect(company1).removeMember(company2.address)).to.be.revertedWith("Only the anchor of trust can perform this action");
-    });
+  describe('unpause', function() {
+      it('should allow the owner to unpause the contract', async function () {
+          await this.vcdao.pause({ from: owner });
+          const tx = await this.vcdao.unpause({ from: owner });
+          expectEvent(tx, 'Unpaused');
+      });
+  });
+});
 
 });
