@@ -112,20 +112,27 @@ describe('VCDAO', function () {
         });
       });
 
-      describe('addMember', function() {
-        it('should allow the anchor of trust to add a member', async function () {
-            // First, add and verify a company
-            await this.vcdao.addCompany(companyAddress.address, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust.address });
-    
-            // Then, add a member associated with the verified company
-            await this.vcdao.verifyCompany(companyAddress.address, { from: anchorOfTrust.address });
-    
-            // Then, add a member associated with the verified company
-            const tx = await this.vcdao.addMember(memberAddress.address, { from: anchorOfTrust.address });
-    
-            expectEvent(tx, 'MemberAdded', { member: memberAddress.address });
+      describe("addMember", function () {
+        it("should add a member and emit MemberAdded event", async function () {
+          const name = "Company 1";
+          const registeredOffice = "Registered Office 1";
+          const email = "company1@example.com";
+          const website = "http://www.company1.com";
+      
+          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, name, registeredOffice, email, website);
+          await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress); // Verify the company
+      
+          const memberAddedTx = await vcdao.connect(anchorOfTrust).addMember(companyAddress);
+          const memberAddedEvent = await memberAddedTx.wait().then((receipt) =>
+            receipt.events.find((event) => event.event === "MemberAdded")
+          );
+      
+          expect(memberAddedEvent).to.exist;
+          expect(memberAddedEvent.args.memberAddress).to.equal(companyAddress);
         });
-    });
+      
+        // Add more test cases specific to the addMember function
+      });
 
     describe('removeMember', function() {
         it('should allow the anchor of trust to remove a member', async function () {
