@@ -1,7 +1,6 @@
-pragma solidity ^0.8.0;
+// SPDX-License-Identifier: MIT
 
-// Import the VCDAO contract
-//import "./VCDAO.sol";
+pragma solidity ^0.8.0;
 import "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20BurnableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20CappedUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol";
@@ -9,7 +8,7 @@ import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
-contract Project_DAO {
+contract ProjectDAO {
     struct Member {
         address memberAddress;
         uint256 votingPower;
@@ -22,7 +21,7 @@ contract Project_DAO {
         uint256 date;
         uint256 membersWhoCanVoteCount;
     }
-    mapping(uint256 => mapping(address => bool)) private milestoneMembersWhoCanVote;
+
 
     struct Proposal {
         uint256 id;
@@ -34,7 +33,6 @@ contract Project_DAO {
         uint256 noVotes;
         //mapping(address => bool) hasVoted;
         //mapping(address => bool) membersWhoCanVote;
-        //Milestone[] previousMilestones;
         uint256[] previousMilestoneIds;
         uint256 milestoneId;
     }
@@ -85,7 +83,7 @@ contract Project_DAO {
     mapping(uint256 => ProposalDispute) public proposalDisputes;
     uint256 public currentProposalDisputeId = 1;
     // Add mappings to store the voting data for each proposal
-    mapping(uint256 => mapping(address => bool)) public proposalHasVoted;
+    mapping(uint256 => mapping(address => bool)) public proposalMemberHasVoted;
     mapping(uint256 => mapping(address => bool)) public proposalMembersWhoCanVote;
     mapping(uint256 => Progress) public progressData;
     uint256 public currentProgressId = 1;
@@ -185,7 +183,7 @@ contract Project_DAO {
         members[_newMember].isMember = true;
         members[_newMember].votingPower = _votingPower;
         for (uint256 i = 0; i < milestones.length; i++) {
-            milestoneMembersWhoCanVote[i][_newMember] = true;
+            proposalMembersWhoCanVote[i][_newMember] = true;
             milestones[i].membersWhoCanVoteCount++;
         }
         memberAddresses.push(_newMember);
@@ -196,10 +194,10 @@ contract Project_DAO {
         require(_member != owner, "Cannot remove the owner from the DAO.");
         require(members[_member].isMember, "Member does not exist.");
         delete members[_member];
-        // Remove the member from the milestoneMembersWhoCanVote mapping for all milestones
+        // Remove the member from the proposalMembersWhoCanVote mapping for all milestones
         for (uint256 i = 0; i < milestones.length; i++) {
-            if (milestoneMembersWhoCanVote[i][_member]) {
-                milestoneMembersWhoCanVote[i][_member] = false;
+            if (proposalMembersWhoCanVote[i][_member]) {
+                proposalMembersWhoCanVote[i][_member] = false;
                 milestones[i].membersWhoCanVoteCount--;
             }
         }
@@ -289,7 +287,7 @@ contract Project_DAO {
         }
         bool isMilestoneAssignedToMember = false;
         for (uint256 i = 0; i < milestones.length; i++) {
-            if (milestoneMembersWhoCanVote[i][msg.sender]) {
+            if (proposalMembersWhoCanVote[i][msg.sender]) {
                 isMilestoneAssignedToMember = true;
                 break;
             }
@@ -297,6 +295,7 @@ contract Project_DAO {
         require(isMilestoneAssignedToMember, "Member must be assigned as milestone owner, builder or verifier to create proposal.");
 
         uint256 proposalId = currentProposalId;
+        //Proposal storage proposal = proposals[proposalId];
         proposals.push(
             Proposal({
                 id: proposalId,
@@ -308,6 +307,8 @@ contract Project_DAO {
                 noVotes: 0,
                 previousMilestoneIds: _previousMilestoneIds,
                 milestoneId: currentMilestoneId
+                //proposal.membersWhoCanVote[msg.sender]: true;
+                //proposal.hasVoted[msg.sender]: false;
             })
         );
 
@@ -321,7 +322,7 @@ contract Project_DAO {
         require(!proposals[_proposalId].executed, "Proposal has already been executed.");
         require(!proposalDisputes[_proposalId].resolved, "Proposal dispute has already been resolved.");
         uint256 milestoneId = proposals[_proposalId].milestoneId;
-        require(milestoneMembersWhoCanVote[milestoneId][msg.sender], "Only members specific to the milestone can initiate a dispute.");
+        require(proposalMembersWhoCanVote[milestoneId][msg.sender], "Only members specific to the milestone can initiate a dispute.");
         ProposalDispute storage dispute = proposalDisputes[currentProposalDisputeId];
         dispute.id = currentProposalDisputeId;
         dispute.proposalId = _proposalId;
@@ -341,28 +342,6 @@ contract Project_DAO {
         Proposal storage proposal = proposals[_proposalId];
         proposalMembersWhoCanVote[proposal.id][msg.sender] = true;
         currentProposalDisputeId++;
-    }
-
-    function createMilestone(string memory _description, uint256 _date) public onlyOwner {
-        require(_date > milestones[currentMilestoneId - 1].date, "New milestone date must be after previous milestone date.");
-
-        uint256 membersCount = 0;
-        for (uint256 i = 0; i < memberAddresses.length; i++) {
-            if (members[memberAddresses[i]].isMember) {
-                milestoneMembersWhoCanVote[currentMilestoneId][memberAddresses[i]] = true;
-                membersCount++;
-            }
-        }
-
-        milestones.push(
-            Milestone({
-                description: _description,
-                date: _date,
-                membersWhoCanVoteCount: membersCount
-            })
-        );
-
-        currentMilestoneId++;
     }
 
     function createTask(string memory _description, uint256 _deadline, uint256 _milestoneId, address _assignedMember, string memory _status)  public onlyOwner {
@@ -442,13 +421,6 @@ contract Project_DAO {
         t.assignedMember = _member;
     }
 
-    function updateTaskStatus(uint256 _taskId, string memory _status) public onlyOwner {
-        require(_taskId <= tasks.length, "Invalid task ID.");
-        Task storage t = tasks[_taskId - 1];
-        require(t.milestoneId <= milestones.length, "Invalid milestone ID.");
-        t.status = _status;
-    }
-
     function completeTask(uint256 _taskId) public onlyOwner {
         require(_taskId <= tasks.length, "Invalid task ID.");
         tasks[_taskId - 1].completed = true;
@@ -456,10 +428,10 @@ contract Project_DAO {
 
     function vote(uint256 _proposalId, bool _vote) public {
         require(members[msg.sender].isMember, "Only members can vote.");
-        require(!proposalHasVoted[_proposalId][msg.sender], "Member has already voted."); // Use proposalHasVoted mapping
+        require(!proposalMemberHasVoted[_proposalId][msg.sender], "Member has already voted."); // Use proposalMemberHasVoted mapping
         require(!proposals[_proposalId].executed, "Proposal has already been executed.");
         require(block.timestamp <= proposals[_proposalId].votingDeadline, "Voting period has ended.");
-        proposalHasVoted[_proposalId][msg.sender] = true; // Update proposalHasVoted mapping
+        proposalMemberHasVoted[_proposalId][msg.sender] = true; // Update proposalMemberHasVoted mapping
         if (_vote) {
             proposals[_proposalId].yesVotes += members[msg.sender].votingPower;
         } else {
@@ -491,7 +463,7 @@ contract Project_DAO {
         require(!dispute.resolved, "Dispute has already been resolved.");
         uint256 milestoneId = dispute.milestoneId;
         Milestone storage milestone = milestones[milestoneId - 1];
-        require(milestoneMembersWhoCanVote[milestoneId][msg.sender], "Only milestone-specific members can vote on this dispute.");
+        require(proposalMembersWhoCanVote[milestoneId][msg.sender], "Only milestone-specific members can vote on this dispute.");
 
         if (_vote) {
             dispute.votesFor++;
@@ -562,25 +534,6 @@ contract Project_DAO {
         uint256 votePercentage;
     }
 
-    function getMilestoneCount() public view returns (uint256) {
-        return milestones.length;
-    }
-
-    function getMilestone(uint256 _milestoneId) public view returns (MilestoneDetails memory) {
-        require(_milestoneId < currentMilestoneId, "Invalid milestone ID.");
-        Milestone storage m = milestones[_milestoneId];
-        return MilestoneDetails({
-            index: _milestoneId,
-            description: m.description,
-            date: m.date
-        });
-    }
-
-    struct MilestoneDetails {
-        uint256 index;
-        string description;
-        uint256 date;
-    }
 
     function changeOwner(address _newOwner) public onlyOwner {
         members[_newOwner].isMember = true;
