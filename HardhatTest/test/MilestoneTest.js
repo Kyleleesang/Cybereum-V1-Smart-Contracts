@@ -24,6 +24,9 @@ async function CreateMilestone(){
     const[Verifier, Contractor1, Contractor2, Contractor3, Contractor4] = await Hardhat.ethers.getSigners();
     const Contractors = [Contractor1.address, Contractor2.address, Contractor3.address, Contractor4.address];
     const ContractorWallets = [Contractor1, Contractor2, Contractor3, Contractor4];
+
+    const MockContract = await Hardhat.ethers.getContractFactory("MockMilestoneTracker");
+    const MockMilestoneTracker= await MockContract.deploy();
     
 
     const now = Date.now();
@@ -39,7 +42,7 @@ async function CreateMilestone(){
     // 0 = Regular, 1 = Payment, The compiler will complain if you put in a string regular or payment
     const MileStoneType = 0;
     let FirstMilestone = await MilestoneContract.createMilestone(description, Contractors, Verifier.address, deadline, amount, documentHash, penalty, MileStoneType);
-    return {MilestoneContract, FirstMilestone, Contractors, ContractorWallets, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, signer};
+    return {MilestoneContract, provider, MockMilestoneTracker, FirstMilestone, Contractors, ContractorWallets, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, signer};
         
 }
 
@@ -203,21 +206,19 @@ describe("Milestone Tracker",  function () {
         const verifierSignature = await Verifier.signMessage(ethers.utils.arrayify(documentHash));
         const ContractorSignature = await Contractor1.signMessage(documentHash);
         const numMilestones = await MilestoneContract.numMilestones();
-        const completion = await MilestoneContract.completeMilestone(numMilestones -1, verifierSignature, ContractorSignature);
+        expect(numMilestones).to.equal(1);
+        await expect(MilestoneContract.connect(Verifier).completeMilestone(numMilestones -1, verifierSignature, ContractorSignature));
     });
 
 
 
 
     it("Shouldn't let an unauthorized address access any authorized functions", async function () {
-        const {MilestoneContract, Contractors, ContractorWallets, Verifier} = await CreateMilestone();
-        const authorizedAddress1 = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
-        const authorizedAddress2 = "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc";
-        const authorizedAddress3 = "0x90f79bf6eb2c4f870365e785982e1f101e93b906";
+        const {MilestoneContract, provider, Contractors, ContractorWallets, Verifier} = await CreateMilestone();
+        const [unAuthorizedAddress, authorizedAddress1, authorizedAddress2, authorizedAddress3] = await Hardhat.ethers.getSigners();
         await MilestoneContract.addAuthorizedAddress(authorizedAddress1);
         await MilestoneContract.addAuthorizedAddress(authorizedAddress2);
         await MilestoneContract.addAuthorizedAddress(authorizedAddress3);
-        let unAuthorizedAddress = await Hardhat.ethers.getSigners();
         //expect to throw an error when AuthorizedAddresses[0] tries to call decreaseContractorReputation
         await expect(MilestoneContract.connect(unAuthorizedAddress).decreaseContractorReputation(authorizedAddress1, 1)).to.be.revertedWith("Not an authorized address");
 
@@ -234,6 +235,14 @@ describe("Milestone Tracker",  function () {
     const {MilestoneContract, Contractors, Verifier, documentHash, description, FirstMilestone} = await CreateMilestone();
     const numMilestones = await MilestoneContract.numMilestones();
     //4 contractors should have 25 each
+    let Contractor1 = Contractors[0];
+    let balance1 = await Contractor1.getBalance();
+    let Contractor2 = Contractors[1];
+    let balance2 = await Contractor2.getBalance();
+    let Contractor3 = Contractors[2];
+    let balance3 = await Contractor3.getBalance();
+    let Contractor4 = Contractors[3];
+    let balance4 = await Contractor4.getBalance();
     assert.equal(balance1, 25);
     assert.equal(balance2, 25);
     assert.equal(balance3, 25);
@@ -241,11 +250,11 @@ describe("Milestone Tracker",  function () {
     });
 
     it("Should get the verifiers paid", async function () {
-        const {MockMilestoneTracker, MilestoneContract, Contractors, Verifier, documentHash, description, FirstMilestone} = await CreateMilestone();
-        await MockMilestoneTracker.payVerifiers();
+        const {MockMilestoneTracker, provider, MilestoneContract, Contractors, Verifier, documentHash, description, FirstMilestone} = await CreateMilestone();
+        await MockMilestoneTracker.mockPayVerifiers();
         //verifer should get 10% of the milestone
-        const verifierBalance = await provider.getBalance(Verifier);
-        assert(verifierBalance == 10);
+        const verifierBalance = await Verifier.getBalance();
+        assert.equal(verifierBalance, 10, "Verifier was not paid the correct amount");
     });
 
 

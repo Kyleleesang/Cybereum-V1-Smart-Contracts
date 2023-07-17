@@ -127,28 +127,6 @@ function getAssetParams(uint256 _id, bytes32 _param) public view returns (bytes3
     return assetParams[_id][_param];
 }
 
-/*
-function getNFTTokenIds(
-        uint _milestoneId,
-        uint256 _paymentMilestoneIndex
-    ) public view returns (uint256[] memory) {
-        Milestone storage milestone = milestones[_milestoneId];
-        PaymentMilestone storage milestonePayment = milestone.paymentMilestones[
-            _paymentMilestoneIndex
-        ];
-        require(milestonePayment.paid, "Payment has not been made yet");
-
-        uint256[] memory tokenIds = new uint[](milestone.contractors.length);
-
-        for (uint i = 0; i < milestone.contractors.length; i++) {
-            tokenIds[i] = milestone
-                .paymentMilestones[_paymentMilestoneIndex]
-                .token
-                .tokenId;
-        }
-        return tokenIds;
-    }
-*/
 
 function getAsset(uint256 _id) public view returns (Asset memory) {
 return (assets[_id]);

@@ -9,8 +9,10 @@ import "@openzeppelin/contracts/utils/math/SafeMath.sol";
 import "../AssetNFT/AssetNFT.sol";
 import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
+import "../PaymentMilestone/PaymentMilestone.sol";
 
 contract MilestoneTracker is Ownable, ReentrancyGuard {
+
     constructor() payable {
         _owner = msg.sender;
     }
@@ -173,70 +175,6 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         minVerifierReputation = _newThreshold;
     }
 
-    //Signature Verification Functions
-
-    function verify(
-        address _signer,
-        string memory _message,
-        bytes memory _signature
-    ) public pure returns (bool) {
-        bytes32 messageHash = getMessageHash(_message);
-        bytes32 ethSignedMessageHash = getEthSignedMessageHash(messageHash);
-        return recoverSigner(ethSignedMessageHash, _signature) == _signer;
-    }
-
-    function getMessageHash(string memory _message) public pure returns (bytes32) {
-        return keccak256(abi.encodePacked(_message));
-    }
-
-    function getEthSignedMessageHash(
-        bytes32 _messageHash
-    ) public pure returns (bytes32) {
-        /*
-        Signature is produced by signing a keccak256 hash with the following format:
-        "\x19Ethereum Signed Message\n" + len(msg) + msg
-        */
-        return
-            keccak256(
-                abi.encodePacked(
-                    "\x19Ethereum Signed Message:\n32",
-                    _messageHash
-                )
-            );
-    }
-
-    function recoverSigner(
-        bytes32 _ethSignedMessageHash,
-        bytes memory _signature
-    ) public pure returns (address) {
-        (bytes32 r, bytes32 s, uint8 v) = splitSignature(_signature);
-        return ecrecover(_ethSignedMessageHash, v, r, s);
-    }
-
-    function splitSignature(
-        bytes memory sig
-    ) public pure returns (bytes32 r, bytes32 s, uint8 v) {
-        require(sig.length == 65, "invalid signature length");
-        assembly {
-            /*
-            First 32 bytes stores the length of the signature
-
-            add(sig, 32) = pointer of sig + 32
-            effectively, skips first 32 bytes of signature
-
-            mload(p) loads next 32 bytes starting at the memory address p into memory
-            */
-
-            // first 32 bytes, after the length prefix
-            r := mload(add(sig, 32))
-            // second 32 bytes
-            s := mload(add(sig, 64))
-            // final byte (first byte of the next 32 bytes)
-            v := byte(0, mload(add(sig, 96)))
-        }
-
-        // implicitly return (r, s, v)
-    }
 
     function createMilestone(
         bytes32 _description,
@@ -488,7 +426,8 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
             }
         }
     }
-/* Refactored, but will be going into a different contract to keep size down
+
+/*
     function updatePaymentMilestone(uint _milestoneId, uint256 _amountPaid, address _sender) public isAuthorized() {
         require(_milestoneId < numMilestones, "Invalid milestone ID");
         Milestone storage milestone = milestones[_milestoneId];
@@ -517,7 +456,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
                     string memory documentHashString = string(documentHashBytes);
                     uint256 tokenId = assetNFT.mintAsset("Payment", params, documentHashString);
                     milestonePayment.token = Token({tokenId: tokenId, owner: milestone.contractors[i]});
-                    //transferOwnership(_milestoneId, i, milestone.contractors[i]);
+
                 }
             }
         }
@@ -593,50 +532,32 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
       }
     }
     */
-
-    // Helper function to check if all payment milestones are paid
-    function _areAllPaymentMilestonesPaid(
-        Milestone storage milestone
-    ) private view returns (bool) {
-        for (uint i = 0; i < milestone.paymentMilestones.length; i++) {
-            if (!milestone.paymentMilestones[i].paid) {
+    function _areaAllMilestonesPaid(Milestone storage _milestone) internal view returns (bool) {
+        for (uint i = 0; i < _milestone.paymentMilestones.length; i++) {
+            if (!_milestone.paymentMilestones[i].paid) {
                 return false;
             }
         }
         return true;
     }
 
-    /* will return when NFT functionality comes back
-  function mintNFTToken(uint _milestoneId, uint256 _paymentMilestoneIndex, address _to) internal {
-      Milestone storage milestone = milestones[_milestoneId];
-      PaymentMilestone storage milestonePayment = milestone.paymentMilestones[_paymentMilestoneIndex];
-      require(milestonePayment.paid, "Payment has not been made yet");
-      require(milestonePayment.token.tokenId == 0, "NFT token for this milestone has already been minted");
-  
-      uint256 milestoneValue = milestone.projectValue.div(milestone.paymentMilestones.length);
-      uint256 tokenId = AssetNFT.mintNFTToken(milestone.contractors[_paymentMilestoneIndex], milestoneValue, milestone.milestoneType);
-      milestonePayment.token = Token({tokenId: tokenId, owner: _to});
-      transferOwnership(_milestoneId, _paymentMilestoneIndex, _to);
-  }
-*/
 
-    /* requries NFT
-  function transferOwnership(uint _milestoneId, uint256 _paymentMilestoneIndex, address _newOwner) internal {
-      Milestone storage milestone = milestones[_milestoneId];
-      PaymentMilestone storage milestonePayment = milestone.paymentMilestones[_paymentMilestoneIndex];
-      require(milestonePayment.paid, "Payment has not been made yet");
-  
-      uint256 tokenId = milestonePayment.token.tokenId;
-      address oldOwner = milestonePayment.token.owner;
-      AssetNFT.transferFrom(oldOwner, _newOwner, tokenId);
-  
-      if (_newOwner == milestone.client) {
-          milestone.completedByContractor = true;
-      } else {
-          milestone.completedByContractor = false;
-      }
-  }
-  */
+    //get the number of all payment milestones that an address has 
+    function getNumPaymentMilestones(address _address) public view returns (uint256) {
+        uint256 numPaymentMilestones = 0;
+        for (uint i = 0; i < numMilestones; i++) {
+            Milestone memory milestone = milestones[i];
+            for (uint j = 0; j < milestone.paymentMilestones.length; j++) {
+                if (milestone.paymentMilestones[j].token.owner == _address) {
+                    numPaymentMilestones++;
+                }
+            }
+        }
+        return numPaymentMilestones;
+    }
+
+
+
 
     function getNFTTokenIds(
         uint _milestoneId,
@@ -659,20 +580,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         return tokenIds;
     }
 
-    /* requires NFT tokens
-    function getTokenBalance(uint _tokenId) public view returns (address[] memory owners, uint256[] memory balances) {
-        AssetNFT.Token storage token = AssetNFT.tokens[_tokenId];
-        owners = new address[](token.owners.length);
-        balances = new uint256[](token.owners.length);
 
-        for (uint i = 0; i < token.owners.length; i++) {
-            owners[i] = token.owners[i];
-            balances[i] = token.balances[token.owners[i]];
-        }
-
-        return (owners, balances);
-    }
-    */
 
     function updateReputation(address _user, uint _amount) internal {
         Reputation storage reputation;
