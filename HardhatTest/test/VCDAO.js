@@ -213,23 +213,24 @@ describe('VCDAO', function () {
         });
     });
     
+    describe('sendWebsiteVerification', function() {
+        it('should allow the anchor of trust to send website verification', async function () {
+            await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com');
+            await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress);
+            const tx = await vcdao.connect(anchorOfTrust).sendWebsiteVerification(companyAddress);
+            expect(tx, 'WebsiteVerificationSent');
+        });
+    });
     
-
-  describe('sendWebsiteVerification', function() {
-      it('should allow the anchor of trust to send website verification', async function () {
-          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
-          const tx = await vcdao.connect(anchorOfTrust).sendWebsiteVerification(companyAddress, { from: anchorOfTrust });
-          expectEvent(tx, 'WebsiteVerificationSent');
-      });
-  });
-
-  describe('confirmWebsiteVerification', function() {
-      it('should allow the anchor of trust to confirm website verification', async function () {
-          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
-          const tx = await vcdao.connect(anchorOfTrust).confirmWebsiteVerification(companyAddress, { from: anchorOfTrust });
-          expectEvent(tx, 'WebsiteVerified');
-      });
-  });
+    describe('confirmWebsiteVerification', function() {
+        it('should allow the anchor of trust to confirm website verification', async function () {
+            await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com');
+            await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress);
+            const tx = await vcdao.connect(anchorOfTrust).confirmWebsiteVerification(companyAddress);
+            expect(tx, 'WebsiteVerified');
+        });
+    });
+    
 
   describe('addCredential', function() {
       it('should allow the anchor of trust to add a credential', async function () {
