@@ -112,7 +112,7 @@ describe('VCDAO', function () {
         });
       });
 
-      describe("addMember", function () {
+    describe("addMember", function () {
         it("should add a member and emit MemberAdded event", async function () {
           const name = "Company 1";
           const registeredOffice = "Registered Office 1";
@@ -130,7 +130,7 @@ describe('VCDAO', function () {
           expect(memberAddedEvent).to.exist;
           expect(memberAddedEvent.args.memberAddress).to.equal(companyAddress);
         });    
-      });
+    });
 
     describe("removeMember", function () {
         it("should allow the anchor of trust to remove a member", async function () {
@@ -146,25 +146,27 @@ describe('VCDAO', function () {
           expect(company.status.toString()).to.equal("1");
         });
       });
-//----------------------------------------------------------------------
-    describe('raiseDispute', function() {
+
+      describe('raiseDispute', function() {
         it('should allow a member to raise a dispute against a verified company', async function () {
-            await vcdao.connect(anchorOfTrust).addCompany(member1.address, "Company1", "Office1", "company1@example.com", "www.company1.com");
-            await vcdao.connect(anchorOfTrust).verifyCompany(member1.address);
             await vcdao.connect(anchorOfTrust).addMember(member1.address);
+            
+            // Verified company being disputed
             await vcdao.connect(anchorOfTrust).addCompany(member2.address, "Company2", "Office2", "company2@example.com", "www.company2.com");
             await vcdao.connect(anchorOfTrust).verifyCompany(member2.address);
-            await vcdao.connect(anchorOfTrust).addMember(member2.address);
-
+            // await vcdao.connect(anchorOfTrust).addMember(member2.address);
+    
+            // Check if company 2 is verified
             const isCompany2Verified = await vcdao.isCompanyVerified(member2.address);
             assert.isTrue(isCompany2Verified, 'Company2 should be verified');
-
-            const tx = await vcdao.connect(member1).raiseDispute(member2.address, 'Test Dispute');
-            expect(tx, 'DisputeRaised');
-        });
-    });
-
     
+            const tx = await vcdao.connect(member1).raiseDispute(member2.address, 'Test Dispute');
+            await expect(tx)
+                .to.emit(vcdao, 'DisputeRaised')
+                .withArgs(member1.address, member2.address, 'Test Dispute');
+        });
+    });       
+
     describe('resolveDispute', function() {
         before(async () => {
             [anchorOfTrust, memberAddressSigner, companyAddressSigner] = await ethers.getSigners();

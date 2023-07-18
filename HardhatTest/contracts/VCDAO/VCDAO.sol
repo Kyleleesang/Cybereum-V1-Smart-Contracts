@@ -195,7 +195,11 @@ contract VCDAO is Initializable, OwnableUpgradeable, PausableUpgradeable {
         return companies[_companyAddress].credentials[_credentialIndex];
     }
 
-    function isCompanyVerified(address _company) public view returns (bool) {
-        return companies[_company].status == Status.Verified;
+    function isCompanyVerified(address _companyAddress) public view returns (bool) {
+        return companies[_companyAddress].status == Status.Verified;
+    }
+
+    function getCompanyStatus(address companyAddress) public view returns (Status) {
+        return companies[companyAddress].status;
     }
 }
