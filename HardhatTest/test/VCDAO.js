@@ -229,27 +229,29 @@ describe('VCDAO', function () {
             const tx = await vcdao.connect(anchorOfTrust).confirmWebsiteVerification(companyAddress);
             expect(tx, 'WebsiteVerified');
         });
+    });  
+
+    describe('addCredential', function() {
+        it('should allow the anchor of trust to add a credential', async function () {
+            await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com');
+            await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress);
+            await vcdao.connect(anchorOfTrust).addCredential(companyAddress, 'Test Credential');
+            const credential = await vcdao.connect(anchorOfTrust).getCredential(companyAddress, 0);
+            expect(credential).to.equal('Test Credential');
+        });
     });
     
-
-  describe('addCredential', function() {
-      it('should allow the anchor of trust to add a credential', async function () {
-          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
-          await vcdao.connect(anchorOfTrust).addCredential(companyAddress, 'Test Credential', { from: anchorOfTrust });
-          const company = await vcdao.connect(anchorOfTrust).companies(companyAddress);
-          expect(company.credentials[0]).to.equal('Test Credential');
-      });
-  });
-
-  describe('removeCredential', function() {
-      it('should allow the anchor of trust to remove a credential', async function () {
-          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
-          await vcdao.connect(anchorOfTrust).addCredential(companyAddress, 'Test Credential', { from: anchorOfTrust });
-          await vcdao.connect(anchorOfTrust).removeCredential(companyAddress, 0, { from: anchorOfTrust });
-          const company = await vcdao.connect(anchorOfTrust).companies(companyAddress);
-          expect(company.credentials[0]).to.equal('');
-      });
-  });
+    describe('removeCredential', function() {
+        it('should allow the anchor of trust to remove a credential', async function () {
+            await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com');
+            await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress);
+            await vcdao.connect(anchorOfTrust).addCredential(companyAddress, 'Test Credential');
+            await vcdao.connect(anchorOfTrust).removeCredential(companyAddress, 0);
+            const credential = await vcdao.connect(anchorOfTrust).getCredential(companyAddress, 0);
+            expect(credential).to.equal('');
+        });
+    });
+    
 
   describe('verifyCompany', function() {
     it('should allow the anchor of trust to verify a company', async function () {
