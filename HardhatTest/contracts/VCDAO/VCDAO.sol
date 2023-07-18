@@ -179,7 +179,7 @@ contract VCDAO is Initializable, OwnableUpgradeable, PausableUpgradeable {
         companies[_companyAddress].status = Status.Verified;
         companies[_companyAddress].verificationDate = block.timestamp;
 
-        // You can also emit an event here if you want.
+        emit CompanyVerified(_companyAddress, companies[_companyAddress].name); // Emit the event
     }
 
     function verifyMember(address _memberAddress) public view returns(bool) {

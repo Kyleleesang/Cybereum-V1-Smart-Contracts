@@ -147,15 +147,22 @@ describe('VCDAO', function () {
         });
       });
 //----------------------------------------------------------------------
-      describe('raiseDispute', function() {
-        it('should allow a member to raise a dispute against a verified company', async function () {
-          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, "Company1", "Office1", "company1@example.com", "www.company1.com");
-          await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress);
-          await vcdao.connect(anchorOfTrust).addMember(memberAddress);
-          const tx = await vcdao.connect(memberAddress).raiseDispute(companyAddress, 'Test Dispute');
-          expectEvent(tx, 'DisputeRaised');
+        describe('raiseDispute', function() {
+            it('should allow a member to raise a dispute against a verified company', async function () {
+            await vcdao.connect(anchorOfTrust).addCompany(member1.address, "Company1", "Office1", "company1@example.com", "www.company1.com");
+            await vcdao.connect(anchorOfTrust).verifyCompany(member1.address);
+            await vcdao.connect(anchorOfTrust).addMember(member1.address);
+            await vcdao.connect(anchorOfTrust).addCompany(member2.address, "Company2", "Office2", "company2@example.com", "www.company2.com");
+            await vcdao.connect(anchorOfTrust).verifyCompany(member2.address);
+            await vcdao.connect(anchorOfTrust).addMember(member2.address);
+
+            const isCompany2Verified = await vcdao.connect(anchorOfTrust).verifyCompany(member2.address); // replace with your actual function to check verification status
+            assert.isTrue(isCompany2Verified, 'Company2 should be verified');
+
+            const tx = await vcdao.connect(member1).raiseDispute(member2.address, 'Test Dispute'); // replace memberAddress with member1
+            expectEvent(tx, 'DisputeRaised');
+            });
         });
-      });
       
       describe('resolveDispute', function() {
         it('should allow the anchor of trust to resolve a dispute', async function () {
@@ -220,13 +227,22 @@ describe('VCDAO', function () {
   });
 
   describe('verifyCompany', function() {
-      it('should allow the anchor of trust to verify a company', async function () {
-          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
-          await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress, { from: anchorOfTrust });
-          const company = await vcdao.connect(anchorOfTrust).companies(companyAddress);
-          expect(company.status.toString()).to.equal('1');
-      });
-  });
+    it('should allow the anchor of trust to verify a company', async function () {
+        // Add company
+        await vcdao.connect(anchorOfTrust).addCompany(member1.address, "Company1", "Office1", "company1@example.com", "www.company1.com");
+
+        // Verify the company and wait for the transaction to be mined
+        let tx = await vcdao.connect(anchorOfTrust).verifyCompany(member1.address);
+        let receipt = await tx.wait();
+
+        // Find the CompanyVerified event in the transaction receipt
+        const event = receipt.events?.find(e => e.event === 'CompanyVerified');
+
+        // Make sure the event is found, and that it has the correct company address
+        expect(event).to.not.be.undefined;
+        expect(event.args[0]).to.equal(member1.address);
+    });
+});
 
   describe('pause', function() {
       it('should allow the owner to pause the contract', async function () {
