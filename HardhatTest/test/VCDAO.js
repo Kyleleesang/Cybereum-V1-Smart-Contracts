@@ -175,21 +175,45 @@ describe('VCDAO', function () {
         });
       });      
     
-  describe('sendEmailVerification', function() {
-      it('should allow the anchor of trust to send email verification', async function () {
-          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
-          const tx = await vcdao.connect(anchorOfTrust).sendEmailVerification(companyAddress, { from: anchorOfTrust });
-          expectEvent(tx, 'EmailVerificationSent');
-      });
-  });
-
-  describe('confirmEmailVerification', function() {
-      it('should allow the anchor of trust to confirm email verification', async function () {
-          await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com', { from: anchorOfTrust });
-          const tx = await vcdao.connect(anchorOfTrust).confirmEmailVerification(companyAddress, { from: anchorOfTrust });
-          expectEvent(tx, 'EmailVerified');
-      });
-  });
+      describe('sendEmailVerification', function() {
+        it('should allow the anchor of trust to send email verification', async function () {
+            await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com');
+            
+            // Verify the company before sending the email verification
+            await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress);
+            
+            let tx = await vcdao.connect(anchorOfTrust).sendEmailVerification(companyAddress);
+            let receipt = await tx.wait();
+    
+            // Find the EmailVerificationSent event in the transaction receipt
+            const event = receipt.events?.find(e => e.event === 'EmailVerificationSent');
+    
+            // Assert that the event is found and it has the correct company address
+            expect(event).to.not.be.undefined;
+            expect(event.args[0]).to.equal(companyAddress);
+        });
+    });
+    
+    describe('confirmEmailVerification', function() {
+        it('should allow the anchor of trust to confirm email verification', async function () {
+            await vcdao.connect(anchorOfTrust).addCompany(companyAddress, 'Test Company', 'Test Address', 'test@example.com', 'www.test.com');
+            
+            // Verify the company before confirming the email verification
+            await vcdao.connect(anchorOfTrust).verifyCompany(companyAddress);
+            
+            let tx = await vcdao.connect(anchorOfTrust).confirmEmailVerification(companyAddress);
+            let receipt = await tx.wait();
+    
+            // Find the EmailVerified event in the transaction receipt
+            const event = receipt.events?.find(e => e.event === 'EmailVerified');
+    
+            // Assert that the event is found and it has the correct company address
+            expect(event).to.not.be.undefined;
+            expect(event.args[0]).to.equal(companyAddress);
+        });
+    });
+    
+    
 
   describe('sendWebsiteVerification', function() {
       it('should allow the anchor of trust to send website verification', async function () {
