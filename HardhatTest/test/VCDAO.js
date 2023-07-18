@@ -251,40 +251,41 @@ describe('VCDAO', function () {
             expect(credential).to.equal('');
         });
     });
-    
 
-  describe('verifyCompany', function() {
-    it('should allow the anchor of trust to verify a company', async function () {
-        // Add company
-        await vcdao.connect(anchorOfTrust).addCompany(member1.address, "Company1", "Office1", "company1@example.com", "www.company1.com");
+    describe('verifyCompany', function() {
+        it('should allow the anchor of trust to verify a company', async function () {
+            // Add company
+            await vcdao.connect(anchorOfTrust).addCompany(member1.address, "Company1", "Office1", "company1@example.com", "www.company1.com");
 
-        // Verify the company and wait for the transaction to be mined
-        let tx = await vcdao.connect(anchorOfTrust).verifyCompany(member1.address);
-        let receipt = await tx.wait();
+            // Verify the company and wait for the transaction to be mined
+            let tx = await vcdao.connect(anchorOfTrust).verifyCompany(member1.address);
+            let receipt = await tx.wait();
 
-        // Find the CompanyVerified event in the transaction receipt
-        const event = receipt.events?.find(e => e.event === 'CompanyVerified');
+            // Find the CompanyVerified event in the transaction receipt
+            const event = receipt.events?.find(e => e.event === 'CompanyVerified');
 
-        // Make sure the event is found, and that it has the correct company address
-        expect(event).to.not.be.undefined;
-        expect(event.args[0]).to.equal(member1.address);
+            // Make sure the event is found, and that it has the correct company address
+            expect(event).to.not.be.undefined;
+            expect(event.args[0]).to.equal(member1.address);
+        });
     });
-});
 
-  describe('pause', function() {
-      it('should allow the owner to pause the contract', async function () {
-          const tx = await this.vcdao.pause({ from: owner });
-          expectEvent(tx, 'Paused');
-      });
-  });
+    describe('pause', function() {
+        it('should allow the owner to pause the contract', async function () {
+            await vcdao.connect(owner).pause();
+            const paused = await vcdao.paused();
+            expect(paused).to.equal(true);
+        });
+    });
 
-  describe('unpause', function() {
-      it('should allow the owner to unpause the contract', async function () {
-          await this.vcdao.pause({ from: owner });
-          const tx = await this.vcdao.unpause({ from: owner });
-          expectEvent(tx, 'Unpaused');
-      });
-  });
+    describe('unpause', function() {
+        it('should allow the owner to unpause the contract', async function () {
+            await vcdao.connect(owner).pause();
+            await vcdao.connect(owner).unpause();
+            const paused = await vcdao.paused();
+            expect(paused).to.equal(false);
+        });
+    });
 });
 
 });
