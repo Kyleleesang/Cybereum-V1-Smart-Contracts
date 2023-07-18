@@ -11,107 +11,78 @@ const network = "goerli";
 
 //const HardhatContract = new ethers.Contract(address, abi, signer);
 //const provider = new ethers.provider.JsonRpcProvider(`https://<network>.alchemyapi.io/v2/YOUR-API-KEY`);
+//create an async function to create a Milestone
 
-
-//----------------------------------------------------------------------------------
 async function CreateMilestone(){
     const provider = new ethers.providers.AlchemyProvider(network, AlchemyApiKey);
     const signer = new ethers.Wallet.createRandom();
     signer.connect(provider);
     const Verifier = new ethers.Wallet.createRandom();
-
     const HardhatMilestone = await Hardhat.ethers.getContractFactory("MilestoneTracker");
     const HardhatContract = await HardhatMilestone.deploy();
-
     const Contractor1 = new ethers.Wallet.createRandom();
     const Contractor2 = new ethers.Wallet.createRandom();
     const Contractor3 = new ethers.Wallet.createRandom();
     const Contractor4 = new ethers.Wallet.createRandom();
     const Contractors = [Contractor1.address, Contractor2.address, Contractor3.address, Contractor4.address];
-    const ContractorWallets = [Contractor1, Contractor2, Contractor3, Contractor4];
 
     const now = Date.now();
     const deadline = now + (60 * 60 * 1000); // set deadline to 1 hour from now
     const amount = 1000;
-
     //random document Hash could also be a IPFS CID
-    const documentMessage = "My document hash";
-    const documentHash = ethers.utils.id(documentMessage);
-
-    //have the verifier sign the documentHash
-    await Verifier.signMessage(documentHash);
+    const documentHash = ethers.utils.formatBytes32String("My document hash");
     const description = ethers.utils.formatBytes32String("My milestone description");
     const penalty = 5;
-    
     // 0 = Regular, 1 = Payment, The compiler will complain if you put in a string regular or payment
     const MileStoneType = 0;
     let FirstMilestone = await HardhatContract.createMilestone(description, Contractors, Verifier.address, deadline, amount, documentHash, penalty, MileStoneType);
-    return {HardhatContract, FirstMilestone, Contractors, ContractorWallets, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, signer};
+    return {HardhatContract, FirstMilestone, Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, signer};
+        
 }
-//----------------------------------------------------------------------------------
 
-describe("Milestone Tracker", async function () {
-  
-    const provider = new ethers.providers.AlchemyProvider(network, AlchemyApiKey);
-    const signer = new ethers.Wallet.createRandom();
-    const HardhatMilestone = await Hardhat.ethers.getContractFactory("MilestoneTracker");
-    const HardhatContract = await HardhatMilestone.deploy();
-    console.log("Hardhat Milestone deployed to:", HardhatContract.address);
-    const Contractor1 = new ethers.Wallet.createRandom();
-    const Contractor2 = new ethers.Wallet.createRandom();
-    const Contractor3 = new ethers.Wallet.createRandom();
-    const Contractor4 = new ethers.Wallet.createRandom();
-    const Contractors = [Contractor1, Contractor2, Contractor3, Contractor4];
-    const Verifier = new ethers.Wallet.createRandom();
-    
-    /*
+describe("Milestone Tracker",  function () {
+
     before(async function () {
-        //const testPrivateKey = "0x0123456789012345678901234567890123456789012345678901234567890123";'
-    
-        const provider = new ethers.providers.AlchemyProvider(network, AlchemyApiKey);
-        const signer = new ethers.Wallet.createRandom();
-        //console.log the signer and provider
-        console.log("Signer: ", signer);
-        //console.log("Provider: ", provider);
-        //const signer = await ethers.getSigner();
+        const {HardhatContract, FirstMilestone, Contractors, Verifier,
+            deadline, amount, documentHash, penalty, MileStoneType, provider, signer} = await CreateMilestone();
 
-        const HardhatMilestone = await Hardhat.ethers.getContractFactory("MilestoneTracker");
-        const HardhatContract = await HardhatMilestone.deploy();
+        const connection = await signer.connect(provider);
+        //console.log("Connection: ", connection);
+
+        //console.log the signer and provider
+        //console.log("Signer: ", signer);
+
         console.log("Hardhat Milestone deployed to:", HardhatContract.address);
 
-        //const MileStoneFactory = new ethers.ContractFactory(abi, bytecode, signer);
-        //const HardhatContract = await MileStoneFactory.deploy();
-        //await HardhatContract.deployed();
-        //console.log("Milestone deployed to:", HardhatContract.address);
+        //console.log("Contract Signer:", HardhatContract.signer);
+        //console.log(HardhatContract.signer);
+        //console.log("Contractors: ", Contractors);
+        //let FirstMilestone = await HardhatContract.createMilestone(Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType, { gasLimit: 500000 });
+        return { HardhatContract, Contractors, Verifier, deadline, amount };
+    });
+    
 
+    it("Should successfully create a new Milestone", async function () {
+        const Verifier = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
+        const now = Date.now();
+        const deadline = now + (60 * 60 * 1000); // set deadline to 1 hour from now
+        const amount = 1000;
+        //random document Hash could also be a IPFS CID
+        const HardhatMilestone = await Hardhat.ethers.getContractFactory("MilestoneTracker");
+        const HardhatContract = await HardhatMilestone.deploy();
+        const documentHash = ethers.utils.formatBytes32String("My document hash");
+        const penalty = 5;
+        // 0 = Regular, 1 = Payment, The compiler will complain if you put in a string regular or payment
+        const MileStoneType = 0;
+        const description = ethers.utils.formatBytes32String("My milestone description");
         const Contractor1 = new ethers.Wallet.createRandom();
         const Contractor2 = new ethers.Wallet.createRandom();
         const Contractor3 = new ethers.Wallet.createRandom();
         const Contractor4 = new ethers.Wallet.createRandom();
-        const Contractors = [Contractor1, Contractor2, Contractor3, Contractor4];
-        const Verifier = new ethers.Wallet.createRandom();
-        
-        let deadline = 9999999999999;
-        let amount = 10000;
-        console.log(HardhatContract.signer);
-        //console.log(HardhatContract.signer);
-        console.log("Contractors: ", Contractors);
-        //let FirstMilestone = await HardhatContract.createMilestone(Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType, { gasLimit: 500000 });
-    });
-    */
-
-    it("Should successfully create a new Milestone", async function () {
-        const Verifier = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
-        //random solidity block number
-        const deadline = 123456789;
-        const amount = 1000;
-        //random document Hash could also be a IPFS CID
-        const documentHash = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
-        const penalty = 5;
-        const MileStoneType = "Regular";
+        const Contractors = [Contractor1.address, Contractor2.address, Contractor3.address, Contractor4.address];
         //call createMilestone from the solidity contract
-        let MilestoneCreated = await HardhatContract.createMilestone(Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType);
-        console.log(MilestoneCreated);
+        let MilestoneCreated = await HardhatContract.createMilestone(description, Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType);
+        //console.log("This is the Milestone Created:", MilestoneCreated);
     });
 
     /*This includes the NFT, will refactor later
@@ -128,17 +99,11 @@ describe("Milestone Tracker", async function () {
         //later check to see that the completion NFT has been awarded
     });
     */
-    /*
-    it("Should successfully decrease someone's reputation", async function () {
-        await HardhatContract.increaseContractorReputation(Contractor1, 1);
-        await HardhatContract.decreaseContractorReputation(Contractor1, 1);
-        const reputation = await HardhatContract.getContractorReputation(Contractor1);
-        assert (reputation == 0);
-    });
 
-    it ("Should successfully increase someone's reputation", async function () {
-        await HardhatContract.increaseContractorReputation(Contractor1, 1);
-        const reputation = await HardhatContract.getContractorReputation(Contractor1);
+        const HardhatContract = await CreateMilestone();
+        const Contractor1 = new ethers.Wallet.createRandom();
+        await HardhatContract.updateReputation(Contractor1.address, 1);
+        const reputation = await HardhatContract.contractorReputations(Contractor1.address);
         assert (reputation == 1);
     });
     */
@@ -151,9 +116,11 @@ describe("Milestone Tracker", async function () {
     */ 
 
     it("Should get and set the milestone value", async function () {
-        await HardhatContract.addAuthorizedAddress()
-        const Milestone = await HardhatContract.createMilestone(Contractors, Verifier, 123456789, 5, documentHash, 5, Regular);
-        await HardhatContract.setMilestoneValue(FirstMilestone, 5);
+        const {HardhatContract, Contractors, Verifier, documentHash, description} = await CreateMilestone();
+        const testAccount = new ethers.Wallet.createRandom();
+        await HardhatContract.addAuthorizedAddress(testAccount.address);
+        //const Milestone = await HardhatContract.createMilestone(Contractors, Verifier, 123456789, 5, documentHash, 5, 0);
+        await HardhatContract.setMilestoneValue(1, 5);
         const MilestoneValue = await HardhatContract.getMilestoneValue(Milestone);
         assert.equal(MilestoneValue, 5);
     });
@@ -176,16 +143,20 @@ describe("Milestone Tracker", async function () {
 
 
     it("Should add an authorized address", async function () {
+        const {HardhatContract, Contractors} = await CreateMilestone();
+        const Contractor1 = Contractors[0];
         await HardhatContract.addAuthorizedAddress(Contractor1);
         assert.equal(await HardhatContract.isAuthorizedAddress(Contractor1), true);
     });
 
     it("Should complete the Milestone", async function () {
+        const {documentHash, Contractors, FirstMilestone, Verifier} = await CreateMilestone();
         //get the verifier's signature
         const verifierSignature = await Verifier.signMessage(documentHash);
         //get the contractor's signature
+        const Contractor1 = Contractors[0];
         const ContractorSignature = await Contractor1.signMessage(documentHash);
-        const Milestone = await HardhatContract.completeMilestone(1, verifierSignature, ContractorSignature);
+        const completion = await HardhatContract.completeMilestone(1, verifierSignature, ContractorSignature);
     });
 
 
