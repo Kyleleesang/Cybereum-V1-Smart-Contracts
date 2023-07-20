@@ -58,13 +58,13 @@ contract MockMilestoneTracker is MilestoneTracker {
         updateReputation(_user, _amount);
     }
 
-    //check
-    //made it so that only the owner can update the threshold
+    /* Need to comment out for now to deploy under 24kb contract
     function MockupdateVerifierReputationThreshold(
         uint _newThreshold
     ) public isOwner {
         milestoneTracker.updateVerifierReputationThreshold(_newThreshold);
     }
+    
 
     //check
     function MockincreaseContractorReputation(
@@ -81,6 +81,7 @@ contract MockMilestoneTracker is MilestoneTracker {
     ) public isAuthorized isValidContractor(_contractor) {
         milestoneTracker.decreaseContractorReputation(_contractor, _amount);
     }
+    */
 
     //check
     function MockincreaseVerifierReputation(

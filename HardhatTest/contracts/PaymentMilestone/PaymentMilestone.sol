@@ -59,7 +59,7 @@ contract PaymentMilestone is Ownable, ReentrancyGuard {
         );
 
         for (uint i = 0; i < milestone.paymentMilestones.length; i++) {
-            PaymentMilestone storage milestonePayment = milestone
+            paymentMilestone storage milestonePayment = milestone
                 .paymentMilestones[i];
             if (
                 !milestonePayment.paid && milestonePayment.amount == _amountPaid
@@ -202,9 +202,9 @@ contract PaymentMilestone is Ownable, ReentrancyGuard {
 */
 
     // Helper function to check if all payment milestones are paid
-    function _areAllPaymentMilestonesPaid(MilestoneTracker.Milestone memory milestone) private view returns (bool) {
+    function _areAllPaymentMilestonesPaid(MilestoneTracker.Milestone memory milestone) private pure returns (bool) {
         for (uint i = 0; i < milestone.paymentMilestones.length; i++) {
-            if (!milestone.paymentMilestones[i].paid) {
+            if (milestone.paymentMilestones[i].paid == false ) {
                 return false;
             }
         }

@@ -7,8 +7,12 @@ import "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+import "../DisputeDAO/DisputeDAO.sol";
+import "../MilestoneTracker/MileStoneTracker.sol";
 
 contract ProjectDAO {
+
+
     struct Member {
         address memberAddress;
         uint256 votingPower;
@@ -21,6 +25,8 @@ contract ProjectDAO {
         uint256 date;
         uint256 membersWhoCanVoteCount;
     }
+
+    MilestoneTracker public mileStoneTracker;
 
 
     struct Proposal {
@@ -37,6 +43,7 @@ contract ProjectDAO {
         uint256 milestoneId;
     }
 
+    /*
       // struct to represent a proposal dispute
     struct ProposalDispute {
         uint256 id;
@@ -51,6 +58,7 @@ contract ProjectDAO {
         string description;
         uint256 milestoneId;
     }
+    */
 
     struct Task {
         uint256 id;
@@ -80,12 +88,12 @@ contract ProjectDAO {
         RolePermissions permissions;
     }
     
-    mapping(uint256 => ProposalDispute) public proposalDisputes;
-    uint256 public currentProposalDisputeId = 1;
+    //mapping(uint256 => ProposalDispute) public proposalDisputes;
+    //uint256 public currentProposalDisputeId = 1;
     // Add mappings to store the voting data for each proposal
     mapping(uint256 => mapping(address => bool)) public proposalMemberHasVoted;
     mapping(uint256 => mapping(address => bool)) public proposalMembersWhoCanVote;
-    mapping(uint256 => Progress) public progressData;
+    //mapping(uint256 => Progress) public progressData;
     uint256 public currentProgressId = 1;
     
 
@@ -105,6 +113,8 @@ contract ProjectDAO {
     Role[] roles;
     mapping(address => uint256) public memberRoles;
     address[] public memberAddresses;
+      //whenNotPaused modifier is to ensure that the contract is not paused when a function is called. The pauseContract function allows the owner to pause the contract in case of unexpected errors, breaches or hacks. The resumeContract function allows the owner to resume normal contract operation after the issue has been resolved.
+    bool private _paused;
 
 
     event TaskCreated(uint256 id, string description, uint256 deadline, uint256 milestoneId, address assignedMember, string status);
@@ -152,8 +162,6 @@ contract ProjectDAO {
         _;
     }
 
-  //whenNotPaused modifier is to ensure that the contract is not paused when a function is called. The pauseContract function allows the owner to pause the contract in case of unexpected errors, breaches or hacks. The resumeContract function allows the owner to resume normal contract operation after the issue has been resolved.
-    bool private _paused;
 
     modifier whenNotPaused() {
         require(!_paused, "Contract is paused.");
@@ -316,7 +324,7 @@ contract ProjectDAO {
         proposalMembersWhoCanVote[proposalId][msg.sender] = true;
         currentProposalId++;
     }
-
+/*
   // add a new function for disputing a proposal
     function disputeProposal(uint256 _proposalId, string memory _description) public onlyMember {
         require(!proposals[_proposalId].executed, "Proposal has already been executed.");
@@ -343,6 +351,8 @@ contract ProjectDAO {
         proposalMembersWhoCanVote[proposal.id][msg.sender] = true;
         currentProposalDisputeId++;
     }
+    */
+    
 
     function createTask(string memory _description, uint256 _deadline, uint256 _milestoneId, address _assignedMember, string memory _status)  public onlyOwner {
         require(_milestoneId <= milestones.length, "Invalid milestone ID.");
@@ -362,6 +372,7 @@ contract ProjectDAO {
     }
 
         // Add a new function to add progress data to a task
+        /* To bring contract size down sideline this for now
     function addTaskProgress(uint256 _taskId, string memory _description, bool _completed, uint256 _percentageCompleted)  public onlyRole("reporter") {
         require(_taskId <= tasks.length, "Invalid task ID.");
         require(_percentageCompleted >= 0 && _percentageCompleted <= 100, "Percentage completed must be between 0 and 100.");
@@ -378,6 +389,7 @@ contract ProjectDAO {
 
         task.progressIds.push(newProgressId);
     }
+    */
 
     function updateTask(uint256 _taskId, string memory _description, uint256 _deadline, address _assignedMember, string memory _status)  public onlyOwner {
         require(_taskId <= tasks.length, "Invalid task ID.");
@@ -393,7 +405,7 @@ contract ProjectDAO {
         require(_taskId <= tasks.length, "Invalid task ID.");
         delete tasks[_taskId - 1];
     }
-
+    /*
     function getTasksForMilestone(uint256 _milestoneId)  public view returns (Task[] memory) {
         require(_milestoneId <= milestones.length, "Invalid milestone ID.");
         uint256 count = 0;
@@ -412,7 +424,8 @@ contract ProjectDAO {
         }
         return milestoneTasks;
     }
-
+    */
+    
     function assignTask(uint256 _taskId, address _member) public onlyOwner {
         require(members[_member].isMember, "Invalid member address.");
         require(_taskId <= tasks.length, "Invalid task ID.");
@@ -455,7 +468,8 @@ contract ProjectDAO {
             proposals[_proposalId].proposalPassed = false;
         }
     }
-
+    
+    /*
     // function to vote on a proposal dispute
     function voteOnProposalDispute(uint256 _proposalDisputeId, bool _vote) public onlyMember {
         ProposalDispute storage dispute = proposalDisputes[_proposalDisputeId];
@@ -491,6 +505,7 @@ contract ProjectDAO {
             // execute proposal here
         }
     }
+    */
 
     function changeVotingPeriod(uint256 _newVotingPeriod) public onlyOwner {
         require(_newVotingPeriod > 0, "New voting period should be greater than zero.");
@@ -506,34 +521,10 @@ contract ProjectDAO {
         return proposals.length;
     }
 
-    function getProposal(uint256 _proposalId) public view returns (ProposalDetails memory) {
+    function getProposal(uint256 _proposalId) public view returns (Proposal memory){
         require(_proposalId < currentProposalId, "Invalid proposal ID.");
-        Proposal storage p = proposals[_proposalId];
-        uint256 totalVotes = p.yesVotes + p.noVotes;
-        uint256 votePercentage = totalVotes > 0 ? (p.yesVotes * 100) / totalVotes : 0;
-        return ProposalDetails({
-            id: p.id,
-            description: p.description,
-            votingDeadline: p.votingDeadline,
-            executed: p.executed,
-            proposalPassed: p.proposalPassed,
-            yesVotes: p.yesVotes,
-            noVotes: p.noVotes,
-            votePercentage: votePercentage
-        });
+        return proposals[_proposalId];
     }
-
-    struct ProposalDetails {
-        uint256 id;
-        string description;
-        uint256 votingDeadline;
-        bool executed;
-        bool proposalPassed;
-        uint256 yesVotes;
-        uint256 noVotes;
-        uint256 votePercentage;
-    }
-
 
     function changeOwner(address _newOwner) public onlyOwner {
         members[_newOwner].isMember = true;
