@@ -46,7 +46,6 @@ async function CreateMilestone(){
         
 }
 
-
 describe("Milestone Tracker",  function () {
 
     before(async function () {
@@ -150,7 +149,6 @@ describe("Milestone Tracker",  function () {
         assert (reputation == 1);
     });
     */
-    
 
     /* This includes the NFT, will refactor later
     it("Should only let a valid verfier update a payment Milestone", async function () {
