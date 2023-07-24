@@ -8,8 +8,6 @@ import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 
 
 contract DisputeDAO  {
-    /*
-    /*
     
     address public owner;
     ProjectDAO public projectDAO;
@@ -65,9 +63,11 @@ contract DisputeDAO  {
         projectDAO.proposalMembersWhoCanVote[proposal.id][msg.sender] = true;
         projectDAO.currentProposalDisputeId++;
     } 
+    */
 
      function disputeProposal(uint256 _proposalId, string memory _description) public onlyMember {
-        require(!projectDAO.proposals[_proposalId].executed, "Proposal has already been executed.");
+        ProjectDAO.Proposal memory proposal = ProjectDAO.Proposal{
+        require(!proposal.executed, "Proposal has already been executed.");
         require(!proposalDisputes[_proposalId].resolved, "Proposal dispute has already been resolved.");
         uint256 milestoneId = projectDAO.proposals[_proposalId].milestoneId;
         require(projectDAO.proposalMembersWhoCanVote[milestoneId][msg.sender], "Only members specific to the milestone can initiate a dispute.");
@@ -140,5 +140,5 @@ contract DisputeDAO  {
         require(projectDAO.members[msg.sender].role == _role, "Only members with the correct role can call this function.");
         _;
     }
-    */
+
 }
