@@ -546,29 +546,4 @@ contract ProjectDAO {
     function getMember(address _member) public view returns (Member memory) {
         return members[_member];
     }
-
-  //The Code below is for interfacing with the VCDAO contract if we are using it
-/*
-    // Function to set the address of the VCDAO contract
-    function setVCDAOAddress(address _vcdaoContractAddress) public {
-        vcdaoContractAddress = _vcdaoContractAddress;
-    }
-
-    // Function to get the address of the VCDAO contract
-    function getVCDAOAddress() public view returns (address) {
-        return vcdaoContractAddress;
-    }
-
-    //This function is meant to work with VCDAO. It queries VCDAO.sol for a list of all member companies:
-    function getMemberCompanies() public view returns (address[] memory) {
-      require(vcdaoContractAddress != address(0), "VCDAO contract address has not been set");
-      VCDAO vcdaoContract = VCDAO(vcdaoContractAddress);
-      uint totalMembers = vcdaoContract.totalMembers();
-      address[] memory memberAddresses = new address[](totalMembers);
-      for (uint i = 0; i < totalMembers; i++) {
-          memberAddresses[i] = vcdaoContract.getMemberAddress(i);
-      }
-      return memberAddresses;
-  }
-  */
 }

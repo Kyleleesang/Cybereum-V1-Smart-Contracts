@@ -212,7 +212,7 @@ describe("Milestone Tracker",  function () {
 
 
 
-
+/*
     it("Shouldn't let an unauthorized address access any authorized functions", async function () {
         const {MilestoneContract, provider, Contractors, ContractorWallets, Verifier} = await CreateMilestone();
         const [unAuthorizedAddress, authorizedAddress1, authorizedAddress2, authorizedAddress3] = await Hardhat.ethers.getSigners();
@@ -220,9 +220,20 @@ describe("Milestone Tracker",  function () {
         await MilestoneContract.addAuthorizedAddress(authorizedAddress2);
         await MilestoneContract.addAuthorizedAddress(authorizedAddress3);
         //expect to throw an error when AuthorizedAddresses[0] tries to call decreaseContractorReputation
-        await expect(MilestoneContract.connect(unAuthorizedAddress).decreaseContractorReputation(authorizedAddress1, 1)).to.be.revertedWith("Not an authorized address");
+        await expect(MilestoneContract.connect(unAuthorizedAddress).decreaseContractorReputation(authorizedAddress1.address, 1)).to.be.revertedWith("Not an authorized address");
 
     });
+    */
+    it("Shouldn't let an unauthorized address access any authorized functions", async function () {
+        const {MilestoneContract, provider, Contractors, ContractorWallets, Verifier} = await CreateMilestone();
+        const [unAuthorizedAddress, authorizedAddress1, authorizedAddress2, authorizedAddress3] = await Hardhat.ethers.getSigners();
+        await MilestoneContract.addAuthorizedAddress(authorizedAddress1.address);
+        await MilestoneContract.addAuthorizedAddress(authorizedAddress2.address);
+        await MilestoneContract.addAuthorizedAddress(authorizedAddress3.address);
+        //expect to throw an error when AuthorizedAddresses[0] tries to call decreaseContractorReputation
+        await expect(MilestoneContract.connect(unAuthorizedAddress).decreaseContractorReputation(authorizedAddress1.address, 1)).to.be.revertedWith("Not an authorized address");
+    });
+    
     //Requires NFT Functionality
     /*
     it("Should pay the Milestone", async function () {
