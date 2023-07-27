@@ -15,7 +15,8 @@
     "test": "test"
   },
   "dependencies": {
-    "@openzeppelin/contracts": "^4.9.2",
+    "@nomiclabs/hardhat-truffle5": "^2.0.7",
+    "@openzeppelin/contracts": "^4.9.1",
     "abbrev": "^1.0.9",
     "abort-controller": "^3.0.0",
     "abstract-level": "^1.0.3",

@@ -8,6 +8,7 @@ import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 
 
 contract DisputeDAO  {
+    /*
     
     address public owner;
     ProjectDAO public projectDAO;
@@ -17,9 +18,12 @@ contract DisputeDAO  {
         //set projectDAO
         projectDAO = ProjectDAO(_projectDAO);
     }
-
         
     mapping(uint256 => ProposalDispute) public proposalDisputes;
+    mapping(uint256 => bool) public proposalDisputeResolved;
+    mapping(uint256 => mapping(address => bool)) public proposalDisputeVoted;
+    mapping(uint256 => mapping(address => bool)) public proposalDisputeVotedFor;
+    mapping(uint256 => mapping(address => bool)) public proposalDisputeVotedAgainst;
     uint256 public currentProposalDisputeId = 1;
 
     struct ProposalDispute {
@@ -27,9 +31,9 @@ contract DisputeDAO  {
         uint256 proposalId;
         uint256 disputeDeadline;
         bool resolved;
-        mapping(address => bool) voted;
-        mapping(address => bool) hasVotedFor;
-        mapping(address => bool) hasVotedAgainst;
+        //mapping(address => bool) voted;
+        //mapping(address => bool) hasVotedFor;
+        //mapping(address => bool) hasVotedAgainst;
         uint256 votesFor;
         uint256 votesAgainst;
         string description;
@@ -64,7 +68,8 @@ contract DisputeDAO  {
         projectDAO.currentProposalDisputeId++;
     } 
     */
-
+    
+    /*
      function disputeProposal(uint256 _proposalId, string memory _description) public onlyMember {
         ProjectDAO.Proposal memory proposal = ProjectDAO.Proposal{
         require(!proposal.executed, "Proposal has already been executed.");
@@ -90,15 +95,18 @@ contract DisputeDAO  {
         projectDAO.proposalMembersWhoCanVote[projectDAO.proposals[_proposalId].id][msg.sender] = true;
         currentProposalDisputeId++;
     }
-
+    */
+    /*
     function getDispute(uint256 _disputeID) public view returns (ProposalDispute memory dispute) {
         return proposalDisputes[_disputeID];
     }
-
+    
     function voteOnProposalDispute(uint256 _proposalDisputeId, bool _vote) public onlyMember {
         ProposalDispute storage dispute = proposalDisputes[_proposalDisputeId];
-        require(!dispute.voted[msg.sender], "Already voted on this dispute.");
-        require(!dispute.resolved, "Dispute has already been resolved.");
+        require(!proposalDisputeVoted[_proposalDisputeId][msg.sender], "Already voted on this dispute.");
+        require(!proposalDisputeResolved[_proposalDisputeId], "Dispute has already been resolved.");
+        //require(!dispute.voted[msg.sender], "Already voted on this dispute.");
+        //require(!dispute.resolved, "Dispute has already been resolved.");
         uint256 milestoneId = dispute.milestoneId;
         ProjectDAO.Milestone storage milestone = projectDAO.milestones[milestoneId - 1];
         require(projectDAO.proposalMembersWhoCanVote[milestoneId][msg.sender], "Only milestone-specific members can vote on this dispute.");
@@ -140,5 +148,5 @@ contract DisputeDAO  {
         require(projectDAO.members[msg.sender].role == _role, "Only members with the correct role can call this function.");
         _;
     }
-
+*/
 }
