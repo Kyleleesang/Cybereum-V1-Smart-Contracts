@@ -398,11 +398,9 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
     function _payContractors(
         uint256 _milestoneId,
         uint256 _amountToPay
-    ) private {
+    ) internal {
         Milestone storage milestone = milestones[_milestoneId];
-        uint256 contractorPayment = _amountToPay.div(
-            milestone.contractors.length
-        );
+        uint256 contractorPayment = _amountToPay.div(milestone.contractors.length);
         for (uint i = 0; i < milestone.contractors.length; i++) {
             address contractor = milestone.contractors[i];
             payable(contractor).transfer(contractorPayment);

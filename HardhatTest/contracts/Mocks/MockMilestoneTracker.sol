@@ -1,13 +1,11 @@
 //SPDX License Identifier: MIT
 pragma solidity ^0.8.9;
-
-
 import "../MilestoneTracker/MileStoneTracker.sol";
 
 
 contract MockMilestoneTracker is MilestoneTracker {
     using SafeMath for uint256;
-    MilestoneTracker public milestoneTracker;
+    //MilestoneTracker public milestoneTracker;
     constructor()  {
     }
 
@@ -21,7 +19,7 @@ contract MockMilestoneTracker is MilestoneTracker {
             uint256 _penalty,
             MilestoneType _type 
     ) public {
-        milestoneTracker.createMilestone(
+       createMilestone(
             _description,
             _contractors,
             _verifier,
@@ -41,16 +39,8 @@ contract MockMilestoneTracker is MilestoneTracker {
     function MockPayContractors(
         uint256 _milestoneId,
         uint256 _amountToPay
-    ) private {
-        Milestone storage milestone = milestones[_milestoneId];
-        uint256 contractorPayment = _amountToPay.div(
-            milestone.contractors.length
-        );
-        for (uint i = 0; i < milestone.contractors.length; i++) {
-            address contractor = milestone.contractors[i];
-            payable(contractor).transfer(contractorPayment);
-            emit ContractorPaid(_milestoneId, contractor, contractorPayment);
-        }
+    ) public{
+        _payContractors(_milestoneId, _amountToPay);
     }
 
 
@@ -88,13 +78,13 @@ contract MockMilestoneTracker is MilestoneTracker {
         address _verifier,
         uint256 _amount
     ) public isAuthorized isValidVerifier(_verifier) {
-        milestoneTracker.increaseVerifierReputation(_verifier, _amount);
+        increaseVerifierReputation(_verifier, _amount);
     }
 
     function MockdecreaseVerifierReputation(
         address _verifier,
         uint256 _amount
     ) public isAuthorized isValidVerifier(_verifier) {
-        milestoneTracker.decreaseVerifierReputation(_verifier, _amount);
+        decreaseVerifierReputation(_verifier, _amount);
     }
 }

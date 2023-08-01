@@ -46,7 +46,7 @@ async function CreateMilestone(){
         
 }
 
-describe("Milestone Tracker",  function () {
+describe("Milestone Tracker", function () {
 
     before(async function () {
         const[Signer, Verifier, Contractor1, Contractor2, Contractor3, Contractor4] = await Hardhat.ethers.getSigners();
@@ -56,14 +56,7 @@ describe("Milestone Tracker",  function () {
         const MilestoneContract = await HardhatMilestone.deploy();
         const Contractors = [Contractor1.address, Contractor2.address, Contractor3.address, Contractor4.address];
         const ContractorWallets = [Contractor1, Contractor2, Contractor3, Contractor4];
-        console.log("Signer Balance:", await Signer.getBalance());
-        console.log("Verifier Balance:", await Verifier.getBalance());
-        console.log("Contractor1 Balance:", await Contractor1.getBalance());
-        console.log("Contractor2 Balance:", await Contractor2.getBalance());
-        console.log("Contractor3 Balance:", await Contractor3.getBalance());
-        console.log("Contractor4 Balance:", await Contractor4.getBalance());
         
-    
         const now = Date.now();
         const deadline = now + (60 * 60 * 1000); // set deadline to 1 hour from now
         const amount = 1;
@@ -79,16 +72,11 @@ describe("Milestone Tracker",  function () {
         let FirstMilestone = await MilestoneContract.createMilestone(description, Contractors, Verifier.address, deadline, amount, documentHash, penalty, MileStoneType);
         
    
-            //print the balance of the contractors
+        //print the balance of the contractors
         const MockContract = await Hardhat.ethers.getContractFactory("MockMilestoneTracker");
         const MockMilestoneTracker = await MockContract.deploy();
-        console.log("Mock Milestone Tracker deployed to:", MockMilestoneTracker.address);
-
-        
-        const milestones = await MilestoneContract.numMilestones();
-        console.log("Number of Milestones:", milestones);
-
-        console.log("Hardhat Milestone deployed to:", MilestoneContract.address);
+        //console.log("Mock Milestone Tracker deployed to:", MockMilestoneTracker.address);
+        //console.log("Hardhat Milestone deployed to:", MilestoneContract.address);
         return {MilestoneContract, FirstMilestone, Contractors, ContractorWallets, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, Signer};
     });
     
@@ -111,9 +99,8 @@ describe("Milestone Tracker",  function () {
         const Contractor3 = new ethers.Wallet.createRandom();
         const Contractor4 = new ethers.Wallet.createRandom();
         const Contractors = [Contractor1.address, Contractor2.address, Contractor3.address, Contractor4.address];
-        //call createMilestone from the solidity contract
         let MilestoneCreated = await MilestoneContract.createMilestone(description, Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType);
-        console.log("This is the Milestone Created:", MilestoneCreated);
+        //console.log("This is the Milestone Created:", MilestoneCreated);
     });
 
     /*This includes the NFT, will refactor later
@@ -131,24 +118,24 @@ describe("Milestone Tracker",  function () {
     });
     */
     
-    /*
+    //
     it("Should successfully decrease someone's reputation", async function () {
-        const MilestoneContract = await CreateMilestone();
+        const {MilestoneContract, MockMilestoneTracker} = await CreateMilestone();
         const Contractor1 = new ethers.Wallet.createRandom();
-        await MilestoneContract.updateReputation(Contractor1.address, 1);
-        await MilestoneContract.updateReputation(Contractor1.address, -1);
+        await MockMilestoneTracker.updateReputation(Contractor1.address, 1);
+        await MockMilestoneTracker.updateReputation(Contractor1.address, -1);
         const reputation = await MilestoneContract.contractorReputations(Contractor1.address);
         assert (reputation == 0);
     });
 
     it ("Should successfully increase someone's reputation", async function () {
-        const MilestoneContract = await CreateMilestone();
+        const {MilestoneContract, MockMilestoneTracker} = await CreateMilestone();
         const Contractor1 = new ethers.Wallet.createRandom();
-        await MilestoneContract.updateReputation(Contractor1.address, 1);
+        await MockMilestoneTracker.updateReputation(Contractor1.address, 1);
         const reputation = await MilestoneContract.contractorReputations(Contractor1.address);
         assert (reputation == 1);
     });
-    */
+    
 
     /* This includes the NFT, will refactor later
     it("Should only let a valid verfier update a payment Milestone", async function () {

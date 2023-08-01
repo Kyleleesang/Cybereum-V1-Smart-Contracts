@@ -16,7 +16,7 @@ contract ProjectDAO {
     struct Member {
         address memberAddress;
         uint256 votingPower;
-        uint256[] privileges;
+        //uint256[] privileges;
         bool isMember;
     }
 
@@ -27,6 +27,8 @@ contract ProjectDAO {
     }
 
     MilestoneTracker public mileStoneTracker;
+    //import the milestone struct from MilestoneTracker
+    
 
 
     struct Proposal {
@@ -263,11 +265,12 @@ contract ProjectDAO {
         memberRoles[_member] = _roleId;
         emit RoleAssigned(_member, _roleId);
     }
-
+    /*
     function grantPrivilege(address _member, uint256 _privilege) public onlyOwner {
         require(members[_member].isMember, "Invalid member address.");
         members[_member].privileges.push(_privilege);
     }
+    */
 
     function findMemberIndex(address[] storage memberArray, address member) private view returns (int256) {
         for (uint256 i = 0; i < memberArray.length; i++) {
