@@ -27,7 +27,6 @@ contract ProjectDAO {
     }
 
     MilestoneTracker public mileStoneTracker;
-    //import the milestone struct from MilestoneTracker
     
 
 
