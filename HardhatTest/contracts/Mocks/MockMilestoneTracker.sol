@@ -44,7 +44,7 @@ contract MockMilestoneTracker is MilestoneTracker {
     }
 
 
-    function MockupdateReputation(address _user, uint _amount) internal {
+    function MockupdateReputation(address _user, uint _amount) public {
         updateReputation(_user, _amount);
     }
 

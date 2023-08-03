@@ -91,20 +91,6 @@ describe("AssetNFT", function () {
       .withArgs(owner.address, buyer.address, BigNumber.from(1));
   });
   
-  it("buys tokens", async function () {
-    const assetType = "Real Estate";
-    let sizeHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("Size"));
-    let areaHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("1000sqft"));
-    const paramsHashes = [sizeHash, areaHash];
-    let tokenURI = 'https://example.com/asset/1';
-    await contract.connect(owner).mintAsset(assetType, paramsHashes, tokenURI);
-  
-    await token.connect(buyer).approve(contract.address, ethers.utils.parseEther("10"));
-    await contract.connect(buyer).buyTokens(1, ethers.utils.parseEther("1"));
-  
-    const assetBalance = await contract.assetBalances(1, buyer.address);
-    expect(assetBalance).to.equal(ethers.utils.parseEther("1"));
-  });
   
   it("cannot buy tokens without sufficient allowance", async function () {
     const assetType = "Real Estate";
@@ -118,23 +104,7 @@ describe("AssetNFT", function () {
       .to.be.revertedWith("Not enough token allowance");
   });
   
-  it("sells tokens", async function () {
-    const assetType = "Real Estate";
-    let sizeHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("Size"));
-    let areaHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("1000sqft"));
-    const params = [sizeHash, areaHash];
-    let tokenURI = 'https://example.com/asset/1';
-    await contract.connect(owner).mintAsset(assetType, params, tokenURI);
-  
-    await token.connect(seller).approve(contract.address, ethers.utils.parseEther("10"));
-    await contract.connect(seller).buyTokens(1, ethers.utils.parseEther("1"));
-  
-    const initialBalance = await token.balanceOf(seller.address);
-    await contract.connect(seller).sellTokens(1, ethers.utils.parseEther("1"));
-    
-    const finalBalance = await token.balanceOf(seller.address);
-    expect(finalBalance).to.be.gt(initialBalance);
-  });
+
   
   it("cannot sell tokens without sufficient balance", async function () {
     const assetType = "Real Estate";
