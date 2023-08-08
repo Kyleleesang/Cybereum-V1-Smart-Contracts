@@ -193,9 +193,9 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
             _contractors.length >= 1 && _contractors.length < 10,
             "At least one contractor and less than 10 required"
         );
-        //require(msg.value >= _amount, "Insufficient funds");
+        require(msg.value >= _amount, "Insufficient funds");
         require(_verifier != address(0x0), "Invalid verifier address");
-        require(_amount > 0, "Amount must be positive");
+        //require(_amount > 0, "Amount must be positive");
         require(_deadline > block.timestamp, "Deadline must be in the future");
         //require(_documentHash != 0x0, "Invalid document hash");
 
@@ -300,27 +300,6 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         require(milestone.client == msg.sender || milestone.verifier == msg.sender,"Only client or verifier can complete milestone");
         require(milestone.deadline >= block.timestamp,"Milestone is past deadline");
         require(!milestone.completed, "Milestone is already completed");
-
-        //check to see if this is possible first for signers to sequentially sign the same message
-        //and then recover each signature, if not add a Multisig functionality later
-        /*
-        //require(ecrecover(milestone.documentHash, 27, _verifierSignature, bytes4(0)) == milestone.verifier, "Verifier signature not valid");
-        require(
-            recoverSigner(milestone.documentHash, _verifierSignature) ==
-                milestone.verifier,
-            "Verifier signature not valid"
-        );
-        
-        for (uint i = 0; i < milestone.contractors.length; i++) {
-            address contractor = milestone.contractors[i];
-            //require(ecrecover(milestone.documentHash, 27, _contractorSignature, bytes4(0)) == contractor, "Contractor signature not valid");
-            require(
-                recoverSigner(milestone.documentHash, _contractorSignature) ==
-                    contractor,
-                "Contractor signature not valid"
-            );
-        }
-        */
         uint256 amountToPay = milestone.amount;
         if (block.timestamp > milestone.deadline) {
             amountToPay = amountToPay.sub(milestone.penalty);
@@ -332,17 +311,8 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
             for (uint i = 0; i < milestone.contractors.length; i++) {
                 address contractor = milestone.contractors[i];
                 uint256 contractorPayment = 0;
-                //for (uint j = 0; j < ProjectOrganizationInterface(milestone.client).getNumPaymentMilestones(); j++) {
-                for (
-                    uint j = 0;
-                    j < getNumPaymentMilestone(_milestoneId);
-                    j++
-                ) {
-                    //uint256 paymentPercentage = ProjectOrganizationInterface(milestone.client).getPaymentMilestonePercentage(j);
-                    uint256 paymentPercentage = getPaymentMilestonePercentage(
-                        _milestoneId,
-                        j
-                    );
+                for (uint j = 0; j < getNumPaymentMilestone(_milestoneId);j++) {
+                    uint256 paymentPercentage = getPaymentMilestonePercentage(_milestoneId,j);
                     if (j == milestone.projectValue - 1) {
                         contractorPayment = remainingPayment
                             .mul(paymentPercentage)
@@ -383,16 +353,8 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         //updateReputation(milestone.contractors, 1); // Increase contractors' reputation score for completing a milestone
         updateReputation(milestone.client, 1); // Increase client reputation score for completing a milestone
         updateReputation(milestone.verifier, 1); // Increase verifier reputation score for completing a milestone
-
-        //if (ProjectOrganizationInterface(milestone.client).getNumMilestones() == numMilestones) {
-        //if (getNumMilestones() == numMilestones) {
-        //  DateSyncInterface(ProjectOrganizationInterface(milestone.client).getDateSync()).submitDate(milestone.deadline);
-        //}
         milestones[_milestoneId].completed = true;
-        //if (ProjectOrganizationInterface(milestone.client).isProjectCompleted()) {
-        //   if (isProjectCompleted()) {
         _payVerifiers();
-        // }
     }
 
     function _payContractors(
@@ -416,14 +378,14 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
             require(verifierReputations[milestone.verifier].score >=minVerifierReputation,"Verifier reputation too low");
             if (milestone.projectValue > 0 && milestone.amount > 0) {
                 for (uint j = 0; j < milestone.paymentMilestones.length; j++) {
-                    PaymentMilestone.paymentMilestone storage paymentMilestone = milestone
+                    PaymentMilestone.paymentMilestone storage _paymentMilestone = milestone
                         .paymentMilestones[j];
-                    if (!paymentMilestone.paid) {
-                        uint256 verifierPayment = paymentMilestone.amount.div(
+                    if (!_paymentMilestone.paid) {
+                        uint256 verifierPayment = _paymentMilestone.amount.div(
                             10
                         ); // 10% goes to verifier
                         payable(milestone.verifier).transfer(verifierPayment);
-                        paymentMilestone.paid = true;
+                        _paymentMilestone.paid = true;
                         emit VerifierPaid(
                             i,
                             milestone.verifier,
@@ -450,9 +412,9 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
             break;
            }
         }
-        //require(milestone.client == msg.sender || isContractor, "Only client or contractor can update payment milestone");
+        require(milestone.client == msg.sender || isContractor, "Only client or contractor can update payment milestone");
   
-            for (uint i = 0; i < milestone.paymentMilestones.length; i++) {
+        for (uint i = 0; i < milestone.paymentMilestones.length; i++) {
                 PaymentMilestone.paymentMilestone storage milestonePayment = milestone.paymentMilestones[i];
                 if (!milestonePayment.paid && milestonePayment.amount == _amountPaid) {
                     milestonePayment.paid = true;
@@ -469,7 +431,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
 
                 }
             }
-        }
+    }
     
     
 
@@ -640,9 +602,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         Reputation storage reputation = contractorReputations[_contractor];
         require(reputation.score >= _amount, "Score cannot be below zero");
         reputation.score -= _amount;
-        if (reputation.numRatings > 0) {
-            reputation.numRatings--;
-        }
+        reputation.numRatings++;
         emit ContractorRated(
             _contractor,
             reputation.score / reputation.numRatings
