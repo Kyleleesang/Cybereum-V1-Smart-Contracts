@@ -37,61 +37,6 @@ contract PaymentMilestone is Ownable, ReentrancyGuard {
 
 
 /*
-    function updatePaymentMilestone(
-        uint _milestoneId,
-        uint256 _amountPaid,
-        address _sender
-    ) public isAuthorized {
-        require(_milestoneId < milestoneTracker.numMilestones(), "Invalid milestone ID");
-        MilestoneTracker.Milestone memory milestone = milestoneTracker.milestones[_milestoneId];
-        //require(milestone.client == _sender || milestone.contractors.contains(_sender), "Only client or contractor can update payment milestone");
-        require(!milestone.completed, "Milestone is already completed");
-        bool isContractor = false;
-        for (uint i = 0; i < milestone.contractors.length; i++) {
-            if (milestone.contractors[i] == _sender) {
-                isContractor = true;
-                break;
-            }
-        }
-        require(
-            milestone.client == _sender || isContractor,
-            "Only client or contractor can update payment milestone"
-        );
-
-        for (uint i = 0; i < milestone.paymentMilestones.length; i++) {
-            paymentMilestone storage milestonePayment = milestone
-                .paymentMilestones[i];
-            if (
-                !milestonePayment.paid && milestonePayment.amount == _amountPaid
-            ) {
-                milestonePayment.paid = true;
-                milestonePayment.status = OrderStatus.Closed;
-                uint256 milestoneValue = milestone.projectValue.div(
-                    milestone.paymentMilestones.length
-                );
-                //make an array of the milestone document hash and the description
-                bytes32[] memory params = new bytes32[](2);
-                params[0] = milestone.documentHash;
-                params[1] = milestone.description;
-                bytes memory documentHashBytes = abi.encodePacked(
-                    milestone.documentHash
-                );
-                string memory documentHashString = string(documentHashBytes);
-                uint256 tokenId = assetNFT.mintAsset(
-                    "Payment",
-                    params,
-                    documentHashString
-                );
-                milestonePayment.token = Token({
-                    tokenId: tokenId,
-                    owner: milestone.contractors[i]
-                });
-                //transferOwnership(_milestoneId, i, milestone.contractors[i]);
-            }
-        }
-    }
-*/
-/*
     function payMilestone(
         uint _milestoneId,
         uint _paymentMilestoneIndex
