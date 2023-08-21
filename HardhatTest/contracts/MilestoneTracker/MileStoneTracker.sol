@@ -25,22 +25,13 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         uint256 tokenId;
         address owner;
     }
-    /*
-    struct PaymentMilestone {
-        uint256 amount;
-        uint256 percentage;
-        bool paid;
-        OrderStatus status;
-        Token token;
-        MilestoneType milestoneType;
-    }
-    */
 
     //gas optimize this struct for later
     struct Milestone {
+        //bytes32 MilestoneHash;
         address client;
         uint id;
-        bytes32 description;
+        bytes32 MilestoneHash;
         address[] contractors;
         address verifier;
         uint deadline;
@@ -57,11 +48,9 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         //This is made redundant for now
         //Token token;
         MilestoneType milestoneType;
-        //address[] predecessorAddresses; // The addresses of the milestone's immediate predecessor milestones
         //bytes32[] predecessorHashes; // The hashes of the milestone's immediate predecessor milestones
     }
 
-    //functions from ProjectOrganization Interface redone here
     function getNumMilestones() public view returns (uint) {
         return numMilestones;
     }
@@ -70,11 +59,20 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         return milestones[_milestoneId].contractors.length;
     }
 
+    function getContractors(uint _milestoneId) public view returns (address[] memory) {
+        return milestones[_milestoneId].contractors;
+    }
+
     function getNumPaymentMilestone(
         uint _milestoneId
     ) public view returns (uint) {
         return milestones[_milestoneId].paymentMilestones.length;
     }
+    /*
+    function getPaymentMilestones(uint _milestoneId) public view returns (PaymentMilestone.paymentMilestone[] memory) {
+    return milestones[_milestoneId].paymentMilestones;
+    }
+    */
 
     function getPaymentMilestonePercentage(
         uint _milestoneId,
@@ -105,6 +103,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
     uint256 private minVerifierReputation = 1;
     uint public numMilestones;
 
+    mapping(bytes32 => Milestone) public Milestones;
     mapping(uint => Milestone) public milestones;
     mapping(address => Reputation) public contractorReputations;
     mapping(address => Reputation) public verifierReputations;
@@ -151,35 +150,23 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         _;
     }
 
-    function addAuthorizedAddress(address _address) public {
-        require(
-            msg.sender == _owner,
-            "Only the owner can add authorized addresses"
-        );
+    function addAuthorizedAddress(address _address) public isOwner() {
         authorizedAddresses[_address] = true;
     }
 
-    function removeAuthorizedAddress(address _address) public {
-        require(
-            msg.sender == _owner,
-            "Only the owner can remove authorized addresses"
-        );
+    function removeAuthorizedAddress(address _address) public isOwner() {
         authorizedAddresses[_address] = false;
     }
 
-    function updateMinVerifierReputation(uint _newThreshold) public {
-        require(
-            msg.sender == _owner,
-            "Only the owner can update minVerifierReputation"
-        );
+    function updateMinVerifierReputation(uint _newThreshold) public isOwner(){
         //require(msg.sender == owner || authorizedAddresses[msg.sender], "Not authorized to update minVerifierReputation");
         require(_newThreshold > 0, "New threshold must be greater than zero");
         minVerifierReputation = _newThreshold;
     }
 
 
+
     function createMilestone(
-        bytes32 _description,
         address[] calldata _contractors,
         address _verifier,
         uint _deadline,
@@ -195,7 +182,6 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         );
         require(msg.value >= _amount, "Insufficient funds");
         require(_verifier != address(0x0), "Invalid verifier address");
-        //require(_amount > 0, "Amount must be positive");
         require(_deadline > block.timestamp, "Deadline must be in the future");
         //require(_documentHash != 0x0, "Invalid document hash");
 
@@ -203,12 +189,12 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         Milestone storage milestone = milestones[milestoneId];
         milestone.client = msg.sender;
         milestone.id = milestoneId;
-        milestone.description = _description;
         milestone.contractors = _contractors;
         milestone.verifier = _verifier;
         milestone.deadline = _deadline;
         milestone.amount = _amount;
         milestone.documentHash = _documentHash;
+        //milestone.SignedDocumentHash = _signedDocumentHash;
         milestone.completed = false;
         milestone.projectValue = _amount;
         milestone.paid = false;
@@ -218,14 +204,24 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         //milestone.paymentMilestones = new PaymentMilestone[](0);
         //milestone.paymentPercentage = 100;
         milestone.milestoneType = _type;
+        bytes32 _MilestoneHash = keccak256(
+            abi.encodePacked(
+                msg.sender,
+                milestoneId,
+                _contractors,
+                _verifier,
+                _deadline,
+                _amount,
+                _documentHash,
+              //_signedDocumentHash,
+                _penalty,
+                _type
+            )
+        );
+        milestone.MilestoneHash = _MilestoneHash;
+        Milestones[_MilestoneHash] = milestone;
 
-        // Add a new PaymentMilestone for the entire milestone amount
-        uint256 milestoneValue = 0;
-        for (uint i = 0; i < _contractors.length; i++) {
-            milestoneValue = milestoneValue.add(
-                _amount.div(_contractors.length)
-            );
-        }
+        //makes one payment milestone for now add functionality to make multiple later
         milestone.paymentMilestones.push(
             PaymentMilestone.paymentMilestone({
                 amount: milestone.amount,
@@ -236,19 +232,11 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
                 milestoneType: _type
             })
         );
-
-        milestone.paymentMilestones.push(
-            PaymentMilestone.paymentMilestone({
-                amount: milestone.amount,
-                percentage: 100,
-                paid: false,
-                status: PaymentMilestone.OrderStatus.Open,
-                token: Token({tokenId: 0, owner: address(0)}),
-                milestoneType: _type
-            })
-        );
+        emit MilestoneCreated(milestoneId);
         return milestoneId;
     }
+
+
     
     function getMilestoneValue(
         uint _milestoneId
@@ -257,23 +245,20 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         return milestones[_milestoneId].projectValue;
     }
     
-    function getMilestone(
-        uint _milestoneId
-    )
-        public
-        view
+    function getMilestone(uint _milestoneId) public view
         returns (
             uint id,
-            bytes32 description,
+            bytes32 MilestoneHash,
             uint amount,
             MilestoneType milestoneType
+            //address[] memory contractors
         )
     {
         require(_milestoneId < numMilestones, "Invalid milestone ID");
         Milestone storage milestone = milestones[_milestoneId];
         return (
             milestone.id,
-            milestone.description,
+            milestone.MilestoneHash,
             milestone.amount,                                                                                           
             milestone.milestoneType
         );
@@ -400,110 +385,37 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
     }
 
 
-    function updatePaymentMilestone(uint _milestoneId, uint256 _amountPaid) public isAuthorized() {
+    function updatePaymentMilestone(uint _milestoneId, uint _paymentMilestoneIndex, uint256 _amountPaid) public isAuthorized() {
         require(_milestoneId < numMilestones, "Invalid milestone ID");
         Milestone storage milestone = milestones[_milestoneId];
-        require(milestone.client == msg.sender, "Only client or contractor can update payment milestone");
         require(!milestone.completed, "Milestone is already completed");
         bool isContractor = false;
+        /*
         for (uint i = 0; i < milestone.contractors.length; i++) {
             if (milestone.contractors[i] == msg.sender) {
             isContractor = true;
             break;
            }
         }
+        */
         require(milestone.client == msg.sender || isContractor, "Only client or contractor can update payment milestone");
-  
+        //PaymentMilestone.paymentMilestone[] storage paymentMilestones = milestone.paymentMilestones;
+        PaymentMilestone.paymentMilestone storage _paymentMilestone = milestone.paymentMilestones[_paymentMilestoneIndex];
+        paymentMilestone._updatePaymentMilestone(_paymentMilestone, _milestoneId, _amountPaid);
         for (uint i = 0; i < milestone.paymentMilestones.length; i++) {
-                PaymentMilestone.paymentMilestone storage milestonePayment = milestone.paymentMilestones[i];
-                if (!milestonePayment.paid && milestonePayment.amount == _amountPaid) {
-                    milestonePayment.paid = true;
-                    milestonePayment.status = PaymentMilestone.OrderStatus.Closed;
-                    uint256 milestoneValue = milestone.projectValue.div(milestone.paymentMilestones.length);
-                    //make an array of the milestone document hash and the description
                     bytes32[] memory params = new bytes32[](2);
                     params[0] = milestone.documentHash;
-                    params[1] = milestone.description;
+                    params[1] = milestone.MilestoneHash;
                     bytes memory documentHashBytes = abi.encodePacked(milestone.documentHash);
                     string memory documentHashString = string(documentHashBytes);
                     uint256 tokenId = assetNFT.mintAsset("Payment", params, documentHashString);
-                    milestonePayment.token = Token({tokenId: tokenId, owner: milestone.contractors[i]});
-
-                }
+                    _paymentMilestone.token = Token({tokenId: tokenId, owner: milestone.contractors[i]});
             }
     }
     
-    
 
-    /* This is similar in functionality to completeMilestone
-    function payMilestone(uint _milestoneId, uint _paymentMilestoneIndex) public {
-      require(_milestoneId < numMilestones, "Invalid milestone ID");
-      Milestone storage milestone = milestones[_milestoneId];
-      PaymentMilestone storage paymentMilestone = milestone.paymentMilestones[_paymentMilestoneIndex];
-      require(paymentMilestone.status == OrderStatus.Open, "Payment milestone is already paid");
-  
-      if (paymentMilestone.milestoneType == MilestoneType.Payment) {
-          uint256 amountToPay = paymentMilestone.amount.mul(paymentMilestone.percentage).div(100);
-          uint256 remainingPayment = amountToPay;
-  
-          for (uint i = 0; i < milestone.contractors.length; i++) {
-              address contractor = milestone.contractors[i];
-              uint256 contractorPayment = 0;
+
     
-              for (uint j = 0; j < ProjectOrganizationInterface(milestone.client).getNumPaymentMilestones(); j++) {
-                  uint256 paymentPercentage = ProjectOrganizationInterface(milestone.client).getPaymentMilestonePercentage(j);
-    
-                  if (j == _paymentMilestoneIndex) {
-                      contractorPayment = remainingPayment.mul(paymentPercentage).div(100);
-                      remainingPayment = remainingPayment.sub(contractorPayment);
-                      break;
-                  }
-              }
-    
-              if (contractorPayment > 0) {
-                  paymentMilestone.token.owner = contractor;
-                  // AssetNFT.mintNFTToken() is called to generate an NFT token for the contractor with the corresponding value 
-                  uint256 tokenId = AssetNFT.mintNFTToken(contractor, contractorPayment);
-                  paymentMilestone.token.tokenId = tokenId;
-                  emit ContractorPaid(_milestoneId, contractor, contractorPayment);
-              }
-          }
-      } else if (paymentMilestone.milestoneType == MilestoneType.Regular) {
-          // Transfer the milestone amount to the contractor
-          uint256 amountToPay = paymentMilestone.amount;
-          for (uint i = 0; i < milestone.contractors.length; i++) {
-              address contractor = milestone.contractors[i];
-              paymentMilestone.token.owner = contractor;
-              // AssetNFT.mintNFTToken() is called to generate an NFT token for the contractor with the corresponding value 
-              uint256 tokenId = AssetNFT.mintNFTToken(contractor, amountToPay.div(milestone.contractors.length));
-              paymentMilestone.token.tokenId = tokenId;
-              emit ContractorPaid(_milestoneId, contractor, amountToPay.div(milestone.contractors.length));
-          }
-      }
-  
-      // Mark the payment milestone as paid and closed
-      paymentMilestone.paid = true;
-      paymentMilestone.status = OrderStatus.Closed;
-      emit MilestonePaid(_milestoneId);
-  
-      // If all payment milestones are completed, transfer the ownership of NFT tokens to the client
-      if (_areAllPaymentMilestonesPaid(milestone)) {
-          for (uint i = 0; i < milestone.paymentMilestones.length; i++) {
-              PaymentMilestone storage pm = milestone.paymentMilestones[i];
-              if (pm.token.owner != address(0)) {
-                  // AssetNFT.transferFrom() is called to transfer ownership of the NFT token to the client
-                  AssetNFT.transferFrom(pm.token.owner, milestone.client, pm.token.tokenId);
-              }
-              // Add this code to the end of the function
-              // Mark the milestone as completed if all payment milestones are paid
-                if (_areAllMilestonesPaid()) {
-                milestone.completed = true;
-                emit MilestoneCompleted(_milestoneId);
-                }
-          }
-      }
-    }
-    */
     function _areaAllMilestonesPaid(Milestone storage _milestone) internal view returns (bool) {
         for (uint i = 0; i < _milestone.paymentMilestones.length; i++) {
             if (!_milestone.paymentMilestones[i].paid) {
@@ -572,15 +484,6 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
     }
 
     //check
-    //made it so that only the owner can update the threshold
-    function updateVerifierReputationThreshold(
-        uint _newThreshold
-    ) public isOwner {
-        require(_newThreshold > 0, "New threshold must be greater than zero");
-        minVerifierReputation = _newThreshold;
-    }
-
-    //check
     function increaseContractorReputation(
         address _contractor,
         uint256 _amount
@@ -609,7 +512,7 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         );
     }
 
-    //check
+
     function increaseVerifierReputation(
         address _verifier,
         uint256 _amount
@@ -620,8 +523,6 @@ contract MilestoneTracker is Ownable, ReentrancyGuard {
         emit VerifierRated(_verifier, reputation.score / reputation.numRatings);
     }
 
-    //check
-    //made sure its authorized and verified
     function decreaseVerifierReputation(
         address _verifier,
         uint256 _amount

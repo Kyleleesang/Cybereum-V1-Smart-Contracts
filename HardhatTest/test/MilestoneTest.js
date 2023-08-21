@@ -25,8 +25,8 @@ async function CreateMilestone(){
     const Contractors = [Contractor1.address, Contractor2.address, Contractor3.address, Contractor4.address];
     const ContractorWallets = [Contractor1, Contractor2, Contractor3, Contractor4];
 
-    const MockContract = await Hardhat.ethers.getContractFactory("MockMilestoneTracker");
-    const MockMilestoneTracker= await MockContract.deploy();
+    //const MockContract = await Hardhat.ethers.getContractFactory("MockMilestoneTracker");
+    //const MockMilestoneTracker= await MockContract.deploy();
     
 
     const now = Date.now();
@@ -41,8 +41,8 @@ async function CreateMilestone(){
     const penalty = 5;
     // 0 = Regular, 1 = Payment, The compiler will complain if you put in a string regular or payment
     const MileStoneType = 0;
-    let FirstMilestone = await MilestoneContract.createMilestone(description, Contractors, Verifier.address, deadline, amount, documentHash, penalty, MileStoneType, {value: amount});
-    return {MilestoneContract, provider, MockMilestoneTracker, FirstMilestone, Contractors, ContractorWallets, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, signer};
+    let FirstMilestone = await MilestoneContract.createMilestone( Contractors, Verifier.address, deadline, amount, documentHash, penalty, MileStoneType, {value: amount});
+    return {MilestoneContract, provider, FirstMilestone, Contractors, ContractorWallets, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, signer};
         
 }
 
@@ -69,12 +69,12 @@ describe("Milestone Tracker", function () {
         const penalty = 5;
         // 0 = Regular, 1 = Payment, The compiler will complain if you put in a string regular or payment
         const MileStoneType = 0;
-        let FirstMilestone = await MilestoneContract.createMilestone(description, Contractors, Verifier.address, deadline, amount, documentHash, penalty, MileStoneType, {value: amount});
+        let FirstMilestone = await MilestoneContract.createMilestone( Contractors, Verifier.address, deadline, amount, documentHash, penalty, MileStoneType, {value: amount});
         
    
         //print the balance of the contractors
-        const MockContract = await Hardhat.ethers.getContractFactory("MockMilestoneTracker");
-        const MockMilestoneTracker = await MockContract.deploy();
+        //const MockContract = await Hardhat.ethers.getContractFactory("MockMilestoneTracker");
+        //const MockMilestoneTracker = await MockContract.deploy();
         //console.log("Mock Milestone Tracker deployed to:", MockMilestoneTracker.address);
         //console.log("Hardhat Milestone deployed to:", MilestoneContract.address);
         return {MilestoneContract, FirstMilestone, Contractors, ContractorWallets, Verifier, deadline, amount, documentHash, penalty, MileStoneType, provider, Signer};
@@ -99,7 +99,7 @@ describe("Milestone Tracker", function () {
         const Contractor3 = new ethers.Wallet.createRandom();
         const Contractor4 = new ethers.Wallet.createRandom();
         const Contractors = [Contractor1.address, Contractor2.address, Contractor3.address, Contractor4.address];
-        let MilestoneCreated = await MilestoneContract.createMilestone(description, Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType, {value: amount});
+        let MilestoneCreated = await MilestoneContract.createMilestone( Contractors, Verifier, deadline, amount, documentHash, penalty, MileStoneType, {value: amount});
         //console.log("This is the Milestone Created:", MilestoneCreated);
     });
 
@@ -189,7 +189,7 @@ describe("Milestone Tracker", function () {
         const numMilestones = await MilestoneContract.numMilestones();
         expect(numMilestones).to.equal(1);
         await expect(MilestoneContract.connect(Contractor1).addAuthorizedAddress(
-            Contractor1.address)).to.be.revertedWith("Only the owner can add authorized addresses");
+            Contractor1.address)).to.be.revertedWith("Not the admin");
     });
 
    
