@@ -7,16 +7,14 @@ import "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
-import "../DisputeDAO/DisputeDAO.sol";
 import "../MilestoneTracker/MileStoneTracker.sol";
+import "../ProjectMember/ProjectMember.sol";
 
 contract ProjectDAO {
-
 
     struct Member {
         address memberAddress;
         uint256 votingPower;
-        //uint256[] privileges;
         bool isMember;
     }
 
@@ -25,8 +23,6 @@ contract ProjectDAO {
         uint256 date;
         uint256 membersWhoCanVoteCount;
     }
-
-    MilestoneTracker public mileStoneTracker;
     
 
 
@@ -44,22 +40,7 @@ contract ProjectDAO {
         uint256 milestoneId;
     }
 
-    /*
-      // struct to represent a proposal dispute
-    struct ProposalDispute {
-        uint256 id;
-        uint256 proposalId;
-        uint256 disputeDeadline;
-        bool resolved;
-        mapping(address => bool) voted;
-        mapping(address => bool) hasVotedFor;
-        mapping(address => bool) hasVotedAgainst;
-        uint256 votesFor;
-        uint256 votesAgainst;
-        string description;
-        uint256 milestoneId;
-    }
-    */
+
 
     struct Task {
         uint256 id;
@@ -129,10 +110,10 @@ contract ProjectDAO {
     event RoleAssigned(address member, uint256 roleId);
 
   constructor() {
+
       owner = msg.sender;
       members[owner].isMember = true;
       members[owner].votingPower = 100;
-  
       // Create an "Owner" role and add it to the roles array
       createRole("Owner");
   }
@@ -169,7 +150,7 @@ contract ProjectDAO {
         _;
     }
 
-    function findMemberInRole(Role storage role, address member) private view returns (bool) {
+    function findMemberInRole(Role storage role, address member) internal view returns (bool) {
         for (uint256 i = 0; i < role.members.length; i++) {
             if (role.members[i] == member) {
                 return true;
@@ -243,7 +224,7 @@ contract ProjectDAO {
             roleIndex = 2;
         }
         int256 memberIndex = findMemberIndex(roles[roleIndex].members, msg.sender);
-        require(members[_member].isMember, "Invalid member address.");
+        require(members[_member].isMember, "Not a member");
         Proposal storage latestProposal = proposals[proposals.length - 1];
         require(latestProposal.milestoneId == _milestoneId, "Only members assigned to this milestone can be assigned a role for it.");
         proposalMembersWhoCanVote[latestProposal.id][_member] = true;
@@ -256,7 +237,7 @@ contract ProjectDAO {
         emit PermissionAdded(_roleId, _permission);
     }
     //assign a role to a member
-    function assignRole(address _member, uint256 _roleId) public onlyOwner whenNotPaused {
+    function assignRole(address _member, uint256 _roleId) public onlyMember() whenNotPaused {
         Role storage role = roles[_roleId - 1];
         require(!findMemberInRole(role, _member), "Only members with the role can assign roles");
         require(members[_member].isMember, "Invalid member address."); // make sure member is valid
@@ -264,12 +245,7 @@ contract ProjectDAO {
         memberRoles[_member] = _roleId;
         emit RoleAssigned(_member, _roleId);
     }
-    /*
-    function grantPrivilege(address _member, uint256 _privilege) public onlyOwner {
-        require(members[_member].isMember, "Invalid member address.");
-        members[_member].privileges.push(_privilege);
-    }
-    */
+
 
     function findMemberIndex(address[] storage memberArray, address member) private view returns (int256) {
         for (uint256 i = 0; i < memberArray.length; i++) {
@@ -281,15 +257,15 @@ contract ProjectDAO {
     }
     
     // remove a permission from a role
-    function removePermission(uint256 _roleId, string memory _permission)  public onlyOwner whenNotPaused {
+    function removePermission(uint256 _roleId, string memory _permission)  public onlyMember() whenNotPaused {
         Role storage role = roles[_roleId - 1];
         require(findMemberInRole(role, msg.sender), "Only members with the role can remove a permission");
         role.permissions.permissions[_permission] = false;
         emit PermissionRemoved(_roleId, _permission);
     }
 
-    function createProposal(string memory _description, uint256[] memory _previousMilestoneIds) public {
-        require(members[msg.sender].isMember, "Only members can create proposals.");
+    function createProposal(string memory _description, uint256[] memory _previousMilestoneIds) public onlyMember() {
+        //require(members[msg.sender].isMember, "Only members can create proposals.");
         require(members[msg.sender].votingPower >= minimumVotingPower, "Voting power not sufficient.");
         require(_previousMilestoneIds.length > 0, "At least one previous milestone is required.");
         for (uint256 i = 1; i < _previousMilestoneIds.length; i++) {
@@ -326,37 +302,8 @@ contract ProjectDAO {
         proposalMembersWhoCanVote[proposalId][msg.sender] = true;
         currentProposalId++;
     }
-/*
-  // add a new function for disputing a proposal
-    function disputeProposal(uint256 _proposalId, string memory _description) public onlyMember {
-        require(!proposals[_proposalId].executed, "Proposal has already been executed.");
-        require(!proposalDisputes[_proposalId].resolved, "Proposal dispute has already been resolved.");
-        uint256 milestoneId = proposals[_proposalId].milestoneId;
-        require(proposalMembersWhoCanVote[milestoneId][msg.sender], "Only members specific to the milestone can initiate a dispute.");
-        ProposalDispute storage dispute = proposalDisputes[currentProposalDisputeId];
-        dispute.id = currentProposalDisputeId;
-        dispute.proposalId = _proposalId;
-        dispute.disputeDeadline = block.timestamp + (votingPeriod / 2);
-        dispute.description = _description;
-        dispute.votesFor = 0;
-        dispute.votesAgainst = 0;
-        ProposalDispute storage newDispute = proposalDisputes[currentProposalDisputeId];
-        newDispute.id = dispute.id;
-        newDispute.proposalId = dispute.proposalId;
-        newDispute.disputeDeadline = dispute.disputeDeadline;
-        newDispute.resolved = dispute.resolved;
-        newDispute.description = dispute.description;
-        newDispute.votesFor = dispute.votesFor;
-        newDispute.votesAgainst = dispute.votesAgainst;
 
-        Proposal storage proposal = proposals[_proposalId];
-        proposalMembersWhoCanVote[proposal.id][msg.sender] = true;
-        currentProposalDisputeId++;
-    }
-    */
-    
-
-    function createTask(string memory _description, uint256 _deadline, uint256 _milestoneId, address _assignedMember, string memory _status)  public onlyOwner {
+    function createTask(string memory _description, uint256 _deadline, uint256 _milestoneId, address _assignedMember, string memory _status)  public onlyMember() {
         require(_milestoneId <= milestones.length, "Invalid milestone ID.");
         tasks.push(
             Task({
@@ -372,29 +319,12 @@ contract ProjectDAO {
         );
         currentTaskId++;
     }
-
-        // Add a new function to add progress data to a task
-        /* To bring contract size down sideline this for now
-    function addTaskProgress(uint256 _taskId, string memory _description, bool _completed, uint256 _percentageCompleted)  public onlyRole("reporter") {
-        require(_taskId <= tasks.length, "Invalid task ID.");
-        require(_percentageCompleted >= 0 && _percentageCompleted <= 100, "Percentage completed must be between 0 and 100.");
-
-        Task storage task = tasks[_taskId - 1];
-        uint256 newProgressId = currentProgressId++;
-
-        progressData[newProgressId] = Progress({
-            date: block.timestamp,
-            description: _description,
-            completed: _completed,
-            percentageCompleted: _percentageCompleted
-        });
-
-        task.progressIds.push(newProgressId);
-    }
-    */
+    
 
     function updateTask(uint256 _taskId, string memory _description, uint256 _deadline, address _assignedMember, string memory _status)  public onlyOwner {
         require(_taskId <= tasks.length, "Invalid task ID.");
+        //require task isnt completed
+        require(tasks[_taskId].completed != true, "Task is alreadt completed");
         Task storage t = tasks[_taskId - 1];
         require(t.milestoneId <= milestones.length, "Invalid milestone ID.");
         t.description = _description;
@@ -407,26 +337,6 @@ contract ProjectDAO {
         require(_taskId <= tasks.length, "Invalid task ID.");
         delete tasks[_taskId - 1];
     }
-    /*
-    function getTasksForMilestone(uint256 _milestoneId)  public view returns (Task[] memory) {
-        require(_milestoneId <= milestones.length, "Invalid milestone ID.");
-        uint256 count = 0;
-        for (uint256 i = 0; i < tasks.length; i++) {
-            if (tasks[i].milestoneId == _milestoneId) {
-                count++;
-            }
-        }
-        Task[] memory milestoneTasks = new Task[](count);
-        count = 0;
-        for (uint256 i = 0; i < tasks.length; i++) {
-            if (tasks[i].milestoneId == _milestoneId) {
-                milestoneTasks[count] = tasks[i];
-                count++;
-            }
-        }
-        return milestoneTasks;
-    }
-    */
     
     function assignTask(uint256 _taskId, address _member) public onlyOwner {
         require(members[_member].isMember, "Invalid member address.");
@@ -441,8 +351,7 @@ contract ProjectDAO {
         tasks[_taskId - 1].completed = true;
     }
 
-    function vote(uint256 _proposalId, bool _vote) public {
-        require(members[msg.sender].isMember, "Only members can vote.");
+    function vote(uint256 _proposalId, bool _vote) public onlyMember(){
         require(!proposalMemberHasVoted[_proposalId][msg.sender], "Member has already voted."); // Use proposalMemberHasVoted mapping
         require(!proposals[_proposalId].executed, "Proposal has already been executed.");
         require(block.timestamp <= proposals[_proposalId].votingDeadline, "Voting period has ended.");
@@ -470,44 +379,6 @@ contract ProjectDAO {
             proposals[_proposalId].proposalPassed = false;
         }
     }
-    
-    /*
-    // function to vote on a proposal dispute
-    function voteOnProposalDispute(uint256 _proposalDisputeId, bool _vote) public onlyMember {
-        ProposalDispute storage dispute = proposalDisputes[_proposalDisputeId];
-        require(!dispute.voted[msg.sender], "Already voted on this dispute.");
-        require(!dispute.resolved, "Dispute has already been resolved.");
-        uint256 milestoneId = dispute.milestoneId;
-        Milestone storage milestone = milestones[milestoneId - 1];
-        require(proposalMembersWhoCanVote[milestoneId][msg.sender], "Only milestone-specific members can vote on this dispute.");
-
-        if (_vote) {
-            dispute.votesFor++;
-            dispute.hasVotedFor[msg.sender] = true;
-        } else {
-            dispute.votesAgainst++;
-            dispute.hasVotedAgainst[msg.sender] = true;
-        }
-        dispute.voted[msg.sender] = true;
-        if (dispute.votesFor > dispute.votesAgainst && dispute.votesFor >= (milestone.membersWhoCanVoteCount / 2) + 1) {
-            resolveProposalDispute(dispute.id, true);
-        } else if (dispute.votesAgainst > dispute.votesFor && dispute.votesAgainst >= (milestone.membersWhoCanVoteCount / 2) + 1) {
-            resolveProposalDispute(dispute.id, false);
-        }
-    }
-
-    function resolveProposalDispute(uint256 _disputeId, bool _resolved) public onlyRole("owner") {
-        ProposalDispute storage dispute = proposalDisputes[_disputeId];
-        require(block.timestamp > dispute.disputeDeadline, "The voting period has not yet ended.");
-        require(!dispute.resolved, "Dispute has already been resolved.");
-        dispute.resolved = true;
-        if (_resolved) {
-            Proposal storage proposal = proposals[dispute.proposalId];
-            proposal.proposalPassed = true;
-            // execute proposal here
-        }
-    }
-    */
 
     function changeVotingPeriod(uint256 _newVotingPeriod) public onlyOwner {
         require(_newVotingPeriod > 0, "New voting period should be greater than zero.");
@@ -522,11 +393,12 @@ contract ProjectDAO {
     function getProposalCount() public  view returns (uint256)  {
         return proposals.length;
     }
-
+    /*
     function getProposal(uint256 _proposalId) public view returns (Proposal memory){
         require(_proposalId < currentProposalId, "Invalid proposal ID.");
         return proposals[_proposalId];
     }
+    */
 
     function changeOwner(address _newOwner) public onlyOwner {
         members[_newOwner].isMember = true;
@@ -544,8 +416,9 @@ contract ProjectDAO {
         }
         return count;
     }
-
+    /*
     function getMember(address _member) public view returns (Member memory) {
         return members[_member];
     }
+    */
 }

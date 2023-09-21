@@ -1,0 +1,2 @@
+Status: Pre Alpha
+The Master Project is an early stage tracker contract which keeps internal mappings of inter milestone and DAO variables associated within a project. Contract size limit currently keeps DAO and MilestoneTracker seperate and other Project variables such as history of changes remain seperated from milestone to milestone even though interconnected

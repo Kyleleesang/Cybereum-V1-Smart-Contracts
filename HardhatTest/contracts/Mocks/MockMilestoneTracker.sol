@@ -5,7 +5,7 @@ import "../MilestoneTracker/MileStoneTracker.sol";
 
 contract MockMilestoneTracker is MilestoneTracker {
     using SafeMath for uint256;
-    //MilestoneTracker public milestoneTracker;
+
     constructor()  {
     }
 
@@ -16,16 +16,17 @@ contract MockMilestoneTracker is MilestoneTracker {
             uint _deadline,
             uint _amount,
             bytes32 _documentHash,
+            //bytes calldata _SignedDocumentHash,
             uint256 _penalty,
             MilestoneType _type 
     ) public {
        createMilestone(
-            _description,
             _contractors,
             _verifier,
             _deadline,
             _amount,
             _documentHash,
+            //_SignedDocumentHash,
             _penalty,
             _type
         );

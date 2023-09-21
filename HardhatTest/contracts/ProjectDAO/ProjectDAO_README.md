@@ -1,4 +1,6 @@
 # ProjectDAO
+
+Status: core functionality complete minor improvements and optimizations to be made
 ## 1	INTRODUCTION
 ProjectDAO.sol is a smart contract written in Solidity, a programming language used to write smart contracts on the Ethereum blockchain. The contract defines a DAO (decentralized autonomous organization) that includes several data structures used to manage members, proposals, milestones, tasks, and roles.
 The contract includes several modifier functions with onlyOwner, onlyMember, and onlyRole access control checks to ensure that only authorized parties can execute specific functions.
