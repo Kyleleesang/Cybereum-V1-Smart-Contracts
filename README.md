@@ -1,10 +1,18 @@
 # Smart_Contracts
+
 PPSC_01.sol, VCDAO.SOL, ProjectDAO.sol, MilestoneTracker.sol, and AssetNFT.sol can be used to achieve the following requirements in the context of EPC projects:
 Milestone Payment Schedule: PPC2000.sol, MilestoneTracker.sol, and AssetNFT.sol can be used to create a milestone payment schedule that tracks the progress of the project against a predetermined timeline. Specifically, MilestoneTracker.sol can be used to set up and track the milestones, and AssetNFT.sol can be used to create a system where project stakeholders are rewarded based on their contributions towards achieving the pre-established milestones.
 Project Clients or promoters make payment upon attainment of certain milestones in a stipulated time: PPC2000.sol can be used to set up contracts that outline the payment schedule and conditions under which payments are made. MilestoneTracker.sol can help ensure that these milestones are being met on time and can trigger the transfer of payments for each milestone using PaymentMilestone struct. ProjectDAO.sol can use its decentralized decision-making process to verify the completion of various milestones as well as control the release of funds.
 These milestones usually correspond to different completion stages of the project component: MilestoneTracker.sol can be used to describe each of the components that make up the entire project, and create a system to track the completion of each component. The same struct PaymentMilestone in MilestoneTracker.sol can record the components that make up a project, their associated milestones and payments due upon their completion.
 Overall, these contracts can be used collectively to achieve greater transparency and accountability in EPC projects, by creating a milestone payment schedule that ensures all project stakeholders are rewarded for their contributions towards each milestone. Additionally, the contract will also serve as a means of fair distribution of payments for all the participants in the project based on their inputs into the overall project.
 
+## Current Sepolita Testnet Addresses:
+
+MilestoneTracker: 0xd252b5f625124e010a44C47f9Dd9763902ac073D
+FIatMilestoneTracker: 0x90f2E23F72d8A832D752beEd5F57aC1248D23d7C
+VCDAO: 0x178E4CAd9aE91B0D5bEf0DF7B31C3489ca41CB00
+VerifySignature: 0x3a693646BF4910a24e8CAcDACB297AAc2013393f
+PPC2000: 0x50020d6D5ee0D612a31e5989Ea894253Aa927420
 
 ## VCDAO.SOL
 VCDAO.sol is a smart contract that represents a DAO that manages a list of verified companies. ProjectDAO.sol is a smart contract that represents a project-specific DAO that delegates authority to its members to create and vote on proposals.
